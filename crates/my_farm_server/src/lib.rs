@@ -580,7 +580,7 @@ async fn append_journal(
 }
 
 fn now_ms() -> i64 {
-    chrono::Utc::now().timestamp_millis()
+    jiff::Timestamp::now().as_millisecond()
 }
 
 fn database_error(error: sqlx::Error) -> (StatusCode, Json<ApiError>) {

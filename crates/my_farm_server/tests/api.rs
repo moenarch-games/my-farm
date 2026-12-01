@@ -364,7 +364,7 @@ async fn websocket_elapsed_time_broadcasts_one_visible_ready_snapshot_to_all_cli
     let (addr, _server, pool) = websocket_test_server().await;
     let (mut first_client, initial) = connect_gameplay_websocket(addr).await;
     let (mut second_client, _) = connect_gameplay_websocket(addr).await;
-    let ready_at_ms = chrono::Utc::now().timestamp_millis() + 150;
+    let ready_at_ms = jiff::Timestamp::now().as_millisecond() + 150;
 
     let mut farm = load_saved_farm(&pool).await;
     farm.last_update_ms = ready_at_ms - 1_000;
@@ -468,7 +468,7 @@ async fn websocket_elapsed_time_persists_and_broadcasts_resident_task_completion
     let _ = websocket_farm_snapshot(&mut first_client).await;
     let _ = websocket_farm_snapshot(&mut second_client).await;
 
-    let ready_at_ms = chrono::Utc::now().timestamp_millis() + 150;
+    let ready_at_ms = jiff::Timestamp::now().as_millisecond() + 150;
     let mut farm = load_saved_farm(&pool).await;
     let catalog = CatalogDocument::default_catalog();
     loop {
@@ -573,7 +573,7 @@ async fn websocket_elapsed_time_broadcasts_already_due_resident_task_once() {
     ));
     let _ = websocket_farm_snapshot(&mut client).await;
 
-    let now_ms = chrono::Utc::now().timestamp_millis();
+    let now_ms = jiff::Timestamp::now().as_millisecond();
     let mut farm = load_saved_farm(&pool).await;
     let task = farm
         .resident_task_queues
