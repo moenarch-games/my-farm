@@ -6,7 +6,10 @@ import {
   createFarmCommandRunner,
   shouldApplyFarmSnapshot,
   type ApplyFarmSnapshot,
+  type CommandOutcome,
 } from "./farmCommandRunner";
+import type { FarmVersionSource } from "../diagnostics/evidence";
+import { noteSessionCatalog, noteSessionFarm, sessionEvidence } from "../diagnostics/sessionEvidence";
 
 const clockIntervalMs = 2500;
 
@@ -46,6 +49,7 @@ export function useFarmRuntime({
       return false;
     }
     versionRef.current = nextVersion;
+    noteSessionFarm(nextVersion, nextView);
     // New/reset snapshots may arrive before the next UI clock tick, or
     // after timers were suspended. Readiness must use current time too.
     setNowMs(Date.now());
@@ -54,19 +58,42 @@ export function useFarmRuntime({
     return true;
   }, []);
 
+  /** Applies a non-Command snapshot and records the Farm version change as session evidence. */
+  const applyTrackedSnapshot = useCallback(
+    (source: FarmVersionSource, nextVersion: number, nextView: FarmView, options?: { force?: boolean }) => {
+      const previous = versionRef.current;
+      const applied = applyFarmSnapshot(nextVersion, nextView, options);
+      if (applied && (source !== "poll" || nextVersion !== previous)) {
+        sessionEvidence.record({ kind: "farm_version", at_ms: Date.now(), source, version: nextVersion, count: 1 });
+      }
+      return applied;
+    },
+    [applyFarmSnapshot],
+  );
+
+  const reportRuntimeError = useCallback((error: unknown) => {
+    sessionEvidence.recordError("runtime", error);
+    setMessage(error instanceof Error ? error.message : String(error));
+  }, []);
+
+  const adoptCatalog = useCallback((nextCatalog: CatalogDocument) => {
+    noteSessionCatalog(nextCatalog);
+    setCatalog(nextCatalog);
+  }, []);
+
   const load = useCallback(async () => {
     const [catalogResponse, farmResponse] = await Promise.all([client.catalog(), client.farm()]);
-    setCatalog(catalogResponse);
-    applyFarmSnapshot(farmResponse.version, farmResponse.view);
+    adoptCatalog(catalogResponse);
+    applyTrackedSnapshot("load", farmResponse.version, farmResponse.view);
     setMessage(farmResponse.notice?.message ?? loadedMessage);
-  }, [applyFarmSnapshot, client, loadedMessage]);
+  }, [adoptCatalog, applyTrackedSnapshot, client, loadedMessage]);
 
   useEffect(() => {
     if (!demoMode) {
       return;
     }
-    load().catch((error) => setMessage(error.message));
-  }, [demoMode, load]);
+    load().catch(reportRuntimeError);
+  }, [demoMode, load, reportRuntimeError]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -77,15 +104,15 @@ export function useFarmRuntime({
       client
         .farm()
         .then((farm) => {
-          applyFarmSnapshot(farm.version, farm.view);
+          applyTrackedSnapshot("poll", farm.version, farm.view);
           if (farm.notice) {
             setMessage(farm.notice.message);
           }
         })
-        .catch((error) => setMessage(error.message));
+        .catch(reportRuntimeError);
     }, clockIntervalMs);
     return () => window.clearInterval(timer);
-  }, [applyFarmSnapshot, client, demoMode]);
+  }, [applyTrackedSnapshot, client, demoMode, reportRuntimeError]);
 
   useEffect(() => {
     if (demoMode || !client.connect) {
@@ -94,22 +121,23 @@ export function useFarmRuntime({
     return client.connect({
       status(status) {
         setConnectionStatus(status);
+        sessionEvidence.record({ kind: "connection", at_ms: Date.now(), status, count: 1 });
         setMessage(connectionStatusMessage(status));
       },
       catalog(nextCatalog) {
-        setCatalog(nextCatalog);
+        adoptCatalog(nextCatalog);
       },
       farm(farm) {
-        applyFarmSnapshot(farm.version, farm.view, { force: true });
+        applyTrackedSnapshot("push", farm.version, farm.view, { force: true });
         if (farm.notice) {
           setMessage(farm.notice.message);
         }
       },
       error(errorMessage) {
-        setMessage(errorMessage);
+        reportRuntimeError(errorMessage);
       },
     });
-  }, [applyFarmSnapshot, client, demoMode]);
+  }, [adoptCatalog, applyTrackedSnapshot, client, demoMode, reportRuntimeError]);
 
   const send = useMemo(
     () =>
@@ -118,6 +146,7 @@ export function useFarmRuntime({
         currentVersion: () => versionRef.current,
         applySnapshot: applyFarmSnapshot,
         notify: setMessage,
+        record: recordCommandOutcome,
       }),
     [applyFarmSnapshot, client],
   );
@@ -128,10 +157,10 @@ export function useFarmRuntime({
    */
   const reset = useCallback(async (onReset?: () => void) => {
     const response = await client.reset();
-    applyFarmSnapshot(response.version, response.view, { force: true });
+    applyTrackedSnapshot("reset", response.version, response.view, { force: true });
     onReset?.();
     setMessage(response.notice?.message ?? (demoMode ? "Demo farm reset" : "Farm reset"));
-  }, [applyFarmSnapshot, client, demoMode]);
+  }, [applyTrackedSnapshot, client, demoMode]);
 
   return {
     demoMode,
@@ -145,4 +174,16 @@ export function useFarmRuntime({
     send,
     reset,
   };
+}
+
+function recordCommandOutcome(outcome: CommandOutcome) {
+  sessionEvidence.record({
+    kind: "command",
+    at_ms: Date.now(),
+    expected_version: outcome.expectedVersion,
+    command: outcome.command,
+    accepted: outcome.accepted,
+    error: outcome.error,
+    version: outcome.version,
+  });
 }

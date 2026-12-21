@@ -24,6 +24,15 @@ const demoSaveKey = "my-farm.demo.save.v1";
 
 export type { FarmClient, FarmConnectionHandlers, FarmConnectionStatus };
 
+/** The persisted browser demo save, if any (scenario pages never persist). */
+export function readDemoSave(): string | null {
+  try {
+    return window.localStorage.getItem(demoSaveKey);
+  } catch {
+    return null;
+  }
+}
+
 export function createFarmClient(baseUrl = import.meta.env.VITE_API_BASE_URL ?? defaultBaseUrl()): FarmClient {
   if (import.meta.env.VITE_MY_FARM_RUNTIME === "wasm_demo") {
     return createWasmDemoClient();

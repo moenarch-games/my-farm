@@ -21,6 +21,8 @@ import { MainMenu } from "./features/mainMenu/MainMenu";
 import { FarmersMarket } from "./features/market/FarmersMarket";
 import { MobileFarmHud } from "./features/mobile/MobileFarmHud";
 import { CompactResidentSelector } from "./features/residents/ResidentSelectors";
+import { DevFaultInjector } from "./features/diagnostics/DevFaultInjector";
+import { FarmErrorBoundary } from "./features/diagnostics/FarmErrorBoundary";
 import { useFarmRuntime } from "./features/runtime/useFarmRuntime";
 import { SelectionPanel } from "./features/selection/SelectionPanel";
 
@@ -35,7 +37,11 @@ export function App() {
   if (initialRoute.type === "wiki") {
     return <StandaloneWikiPage demoMode={demoMode} />;
   }
-  return <FarmGame scenarioId={initialRoute.type === "scenario" ? initialRoute.scenarioId : null} />;
+  return (
+    <FarmErrorBoundary runtime={client.runtime}>
+      <FarmGame scenarioId={initialRoute.type === "scenario" ? initialRoute.scenarioId : null} />
+    </FarmErrorBoundary>
+  );
 }
 
 /**
@@ -132,6 +138,7 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
 
   return (
     <main className={`app ${farmToolClass(interaction)}`}>
+      <DevFaultInjector />
       <div className="gameplay-surface">
         {playing && playScene === "house_interior" ? (
           <HouseInterior

@@ -6,6 +6,7 @@ import {
   connectionStatusMessage,
   createFarmCommandRunner,
   shouldApplyFarmSnapshot,
+  type CommandOutcome,
 } from "./farmCommandRunner";
 
 const view = (coins: number) => ({ coins }) as unknown as FarmView;
@@ -18,6 +19,7 @@ function harness(responses: (CommandResponse | Error)[], startVersion = 3) {
   const requests: CommandRequest[] = [];
   const snapshots: [number, FarmView][] = [];
   const messages: string[] = [];
+  const outcomes: CommandOutcome[] = [];
   let version = startVersion;
   const send = createFarmCommandRunner({
     client: {
@@ -37,8 +39,9 @@ function harness(responses: (CommandResponse | Error)[], startVersion = 3) {
       return true;
     },
     notify: (message) => messages.push(message),
+    record: (outcome) => outcomes.push(outcome),
   });
-  return { send, requests, snapshots, messages };
+  return { send, requests, snapshots, messages, outcomes };
 }
 
 describe("farm command runner", () => {
@@ -80,6 +83,35 @@ describe("farm command runner", () => {
     });
     expect(failed.snapshots).toEqual([]);
     expect(failed.messages).toEqual(["socket closed"]);
+  });
+
+  test("records each final Command outcome for session evidence", async () => {
+    const retried = harness([
+      response({ accepted: false, error: "version mismatch: expected 3, current 7", version: 7 }),
+      response({ accepted: false, error: "Not enough coins", version: 7 }),
+    ]);
+    await retried.send({ type: "buy_field_plot", tile: { x: 1, y: 2 } });
+    expect(retried.outcomes).toEqual([
+      {
+        command: { type: "buy_field_plot", tile: { x: 1, y: 2 } },
+        expectedVersion: 7,
+        accepted: false,
+        error: "Not enough coins",
+        version: 7,
+      },
+    ]);
+
+    const failed = harness([new Error("socket closed")]);
+    await failed.send({ type: "select_resident", resident_id: "man" });
+    expect(failed.outcomes).toEqual([
+      {
+        command: { type: "select_resident", resident_id: "man" },
+        expectedVersion: 3,
+        accepted: false,
+        error: "socket closed",
+        version: null,
+      },
+    ]);
   });
 
   test("stale snapshots are ignored unless forced", () => {
