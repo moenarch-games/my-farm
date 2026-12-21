@@ -977,6 +977,7 @@ name = "my_farm_wasm"
 version = "0.1.0"
 dependencies = [
  "my_farm_core",
+ "proptest",
  "serde",
  "serde_json",
  "wasm-bindgen",
