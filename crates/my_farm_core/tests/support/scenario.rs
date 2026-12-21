@@ -45,7 +45,7 @@ pub struct ScenarioFixture {
     pub expect: ScenarioExpectation,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StartFarm {
     NewFarm,
@@ -53,18 +53,18 @@ pub enum StartFarm {
 }
 
 /// Initial state: one of the authoritative Farm constructors plus explicit, consistent inputs.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScenarioStart {
     pub farm: StartFarm,
     pub now_ms: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub xp: Option<u32>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coins: Option<u32>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inventory: Option<BTreeMap<String, u32>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub silo_capacity: Option<u32>,
 }
 
@@ -75,7 +75,7 @@ pub enum CommandExpectation {
     Rejected,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ScenarioStep {
     /// Submit a public Command at the current Farm time.
@@ -307,7 +307,7 @@ impl std::fmt::Display for ScenarioFailure {
     }
 }
 
-fn tool_totals(farm: &FarmState) -> BTreeMap<ToolKind, u32> {
+pub fn tool_totals(farm: &FarmState) -> BTreeMap<ToolKind, u32> {
     let mut totals = BTreeMap::new();
     let shed = farm.tool_shed.iter().flat_map(|shed| &shed.tool_stock);
     let carried = farm

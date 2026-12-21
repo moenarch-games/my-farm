@@ -1,4 +1,4 @@
-# Authored Farm scenarios and replay checks (#127, first slice)
+# Authored Farm scenarios and replay checks (#127)
 
 Versioned, named Farm scenarios that replay through public Commands and elapsed time only. Fixtures live in `crates/my_farm_core/tests/scenarios/*.json` (format version 1). The runner is `crates/my_farm_core/tests/support/scenario.rs`.
 
@@ -51,9 +51,41 @@ The runner checks the following:
 
 A failure names the fixture, runtime and replay mode, lists every mismatched field, and prints the last 24 transcript lines (Commands with their outcomes and events, plus elapsed steps). This is a bounded, replayable report. `a_wrong_expectation_produces_a_bounded_replayable_failure` injects a wrong expectation to prove it.
 
+## Generated Command sequences
+
+`cargo test -p my_farm_core --test generated_sequences` uses `proptest` to generate 96 sequences of up to 40 operations each on the full local runtime. Each sequence starts from one of three Farms: the first-minute Farm, the empty `new_farm`, or the level-3 `mature-mixed-production` start. The operations are:
+
+- public Commands for both Residents: plant/sweep, harvest/sweep, Feed Mill/Oven/Farm Shop purchase, bread and chicken feed queue/collect, Shop stock/unstock, market buy/sell, discard, Delivery Order fulfilment, cancelling a head Task and reordering a queue;
+- explicit elapsed advances;
+- save/reloads.
+
+Most generated Commands are rejected. That is intended, because every rejection is checked for atomicity.
+
+After every transition the run checks:
+
+- **Conservation:** Tool custody is unchanged. Stored, carried and Shop-stocked items never grow on a transition that reports no event. The silent starter-stock grant of a newly claimed crop unlock is the one exception.
+- **Nonnegative availability:** a transition that grows reserved stored pickups never reserves more than is stored. Farm Shop stock pickups never exceed the stock.
+- **No double reservation:** no Field Plot, machine or Oven output, or animal is claimed by plant, harvest, collect or feed work of two different Tasks. Queueing further Oven or machine jobs and stocking the Shop are shared by design.
+- **No duplicate reward:** harvests per crop never exceed plantings. Collections per recipe never exceed queued jobs. A Delivery Order is fulfilled at most once.
+- **Atomic rejection:** a rejected Command leaves the Farm unchanged.
+- **Save/reload agreement:** the same sequence replayed with a save/reload after every transition produces the same transcript and Farm.
+
+The run is reproducible: it uses a fixed seed. To explore further, set `PROPTEST_RNG_SEED=<n>` and/or `PROPTEST_CASES=<n>`.
+
+When a case fails, the following happens:
+
+1. proptest shrinks the case.
+2. A greedy deletion pass then makes it 1-minimal: removing any remaining operation makes the failure disappear.
+3. The failure message lists the problems and the transcript tail, plus the minimized sequence as an authored-fixture body (`format_version`, `start`, concrete `steps` with their observed outcomes). That body can be copied into `tests/scenarios/` as a regression fixture once its expectation is hand-authored.
+4. proptest records the failing seed in `crates/my_farm_core/tests/generated_sequences.proptest-regressions`. That case is replayed first on every later run.
+
+`an_injected_failure_shrinks_to_a_minimal_replayable_sequence` injects a property failure ("no harvest may complete") and checks three things: the result is at most 6 operations, it is 1-minimal, and it is reported as fixture JSON.
+
+Known gap found by these checks: [#303](https://github.com/moenarch-games/my-farm/issues/303). Selling, discarding or delivering stored items can spend items that a queued Resident pickup already reserved. The pickup then blocks with `missing_items`. Until that is decided, the availability check only covers transitions that grow a reservation.
+
 ## Not in this slice (remaining #127 scope)
 
-- Generated command-sequence checks with minimized failing sequences.
+- Generated sequences on the Demo Farm runtime. The generated checks run on the full local runtime only.
 - The diagnostics session-evidence buffer and its export, with redaction, size limits and import validation.
 - Desktop and phone walkthrough captures.
 - Blocked-cleanup state where carried items cannot be deposited. Public Commands reject full-storage work at admission, so this fixture covers rejection and recovery only.
