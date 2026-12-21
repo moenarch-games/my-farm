@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "name": "full-storage-recovery",
+  "summary": "A full Silo rejects the first-minute harvest without side effects; planting two plots frees room and the same harvest then completes.",
+  "catalog": "default_catalog",
+  "runtimes": ["local_server", "demo_farm"],
+  "start": { "farm": "first_harvest_farm", "now_ms": 0, "silo_capacity": 9 },
+  "steps": [
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-6" }, "outcome": "rejected" },
+    { "op": "command", "command": { "type": "sweep_plant", "crop_id": "wheat", "plot_ids": ["plot-1", "plot-2"] }, "outcome": "accepted" },
+    { "op": "settle" },
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-6" }, "outcome": "accepted" },
+    { "op": "settle" }
+  ],
+  "expect": {
+    "coins": 180,
+    "xp": 1,
+    "level": 1,
+    "inventory": { "corn": 3, "wheat": 6 },
+    "carried_items": {},
+    "queued_tasks": { "man": 0, "woman": 0 },
+    "blocked_tasks": {},
+    "reserved_targets": 0,
+    "planted": { "plot-1": "wheat", "plot-2": "wheat" },
+    "oven_jobs": 0,
+    "accepted_commands": 2,
+    "rejected_commands": 1,
+    "boundaries": ["pickup_items", "plant_crop", "harvest_crop", "deposit_items", "return_tools"]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "name": "save-reload-continuation",
+  "summary": "The Farm is saved and reloaded mid-walk, mid-task and between Commands; the continued Farm finishes the harvest and a new planting exactly once.",
+  "catalog": "default_catalog",
+  "runtimes": ["local_server", "demo_farm"],
+  "start": { "farm": "first_harvest_farm", "now_ms": 0 },
+  "steps": [
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-6" }, "outcome": "accepted" },
+    { "op": "advance_by", "ms": 1500 },
+    { "op": "save_reload" },
+    { "op": "settle" },
+    { "op": "save_reload" },
+    { "op": "command", "command": { "type": "sweep_plant", "crop_id": "wheat", "plot_ids": ["plot-1"] }, "outcome": "accepted" },
+    { "op": "advance_by", "ms": 1000 },
+    { "op": "save_reload" },
+    { "op": "settle" },
+    { "op": "save_reload" }
+  ],
+  "expect": {
+    "coins": 180,
+    "xp": 1,
+    "level": 1,
+    "inventory": { "corn": 3, "wheat": 7 },
+    "carried_items": {},
+    "queued_tasks": { "man": 0, "woman": 0 },
+    "blocked_tasks": {},
+    "reserved_targets": 0,
+    "planted": { "plot-1": "wheat" },
+    "oven_jobs": 0,
+    "accepted_commands": 2,
+    "rejected_commands": 0,
+    "boundaries": ["harvest_crop", "deposit_items", "return_tools", "pickup_items", "plant_crop"]
+  }
+}

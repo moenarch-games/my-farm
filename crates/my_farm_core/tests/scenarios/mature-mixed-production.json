@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "name": "mature-mixed-production",
+  "summary": "A level-3 Farm builds a Feed Mill, the Oven and a Farm Shop, then runs Bread, Chicken Feed and shop stocking across both Residents in parallel. Level 3 grants the Soybean starter stock (2); a Farm Shop customer buys the stocked Corn at its market sell price (4 coins). Full local runtime only: the Demo Farm has no Feed Mill or Farm Shop.",
+  "catalog": "default_catalog",
+  "runtimes": ["local_server"],
+  "start": { "farm": "new_farm", "now_ms": 0, "xp": 14 },
+  "steps": [
+    { "op": "command", "command": { "type": "buy_structure", "structure_kind": "feed_mill", "tile": { "x": 4, "y": 1 } }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "buy_farmhouse_upgrade", "upgrade_kind": "oven" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "buy_structure", "structure_kind": "farm_shop", "tile": { "x": 3, "y": 17 } }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "woman" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "queue_oven_recipe", "recipe_id": "bread" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "man" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "queue_recipe", "machine_id": "machine-1", "recipe_id": "chicken_feed" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "stock_farm_shop", "item_id": "corn", "quantity": 1 }, "outcome": "accepted" },
+    { "op": "settle" },
+    { "op": "advance_by", "ms": 30000 },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "woman" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "collect_oven_job" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "man" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "collect_machine_job", "machine_id": "machine-1" }, "outcome": "accepted" },
+    { "op": "settle" }
+  ],
+  "expect": {
+    "coins": 84,
+    "xp": 20,
+    "level": 3,
+    "inventory": { "bread": 1, "chicken_feed": 3, "corn": 1, "soybean": 2, "wheat": 1 },
+    "carried_items": {},
+    "queued_tasks": { "man": 0, "woman": 0 },
+    "blocked_tasks": {},
+    "reserved_targets": 0,
+    "planted": {},
+    "oven_jobs": 0,
+    "accepted_commands": 12,
+    "rejected_commands": 0,
+    "boundaries": ["pickup_items", "deposit_items", "deposit_shop_stock"]
+  }
+}
