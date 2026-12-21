@@ -70,6 +70,14 @@ After every transition the run checks:
 - **Atomic rejection:** a rejected Command leaves the Farm unchanged.
 - **Save/reload agreement:** the same sequence replayed with a save/reload after every transition produces the same transcript and Farm.
 
+### On the Demo Farm
+
+`cargo test -p my_farm_wasm --test demo_generated_sequences` runs the same generator and checks on the Demo Farm: 96 sequences from the same three starts (built with the Demo catalog), driven through the real `DemoFarmRuntime` command, poll and save/load surface. The generator, checks and minimization are shared in `crates/my_farm_core/tests/support/generated.rs`. The Demo runtime adapter is shared with the authored scenarios in `crates/my_farm_wasm/tests/support/demo_runtime.rs`.
+
+- **Common feature set, compared:** the core runtime with the Demo catalog is the oracle. After every supported transition both must report the same Command outcome (accepted, error, events) and hold the same Farm. The Demo's poll reports a view, not events, so the oracle's elapsed events feed the reward ledger.
+- **Outside the Demo, rejected:** Feed Mill and Farm Shop purchases, machine recipes, Shop stock/unstock, market buy/sell, discarding and Delivery Orders are still generated (about one op in eleven). The Demo must reject each one without changing the Farm. They are not sent to the oracle.
+- `an_injected_failure_on_the_demo_farm_shrinks_to_a_minimal_replayable_sequence` checks that a minimized Demo failure is reported as fixture JSON with `"runtimes": ["demo_farm"]`.
+
 The run is reproducible: it uses a fixed seed. To explore further, set `PROPTEST_RNG_SEED=<n>` and/or `PROPTEST_CASES=<n>`.
 
 When a case fails, the following happens:
@@ -77,7 +85,7 @@ When a case fails, the following happens:
 1. proptest shrinks the case.
 2. A greedy deletion pass then makes it 1-minimal: removing any remaining operation makes the failure disappear.
 3. The failure message lists the problems and the transcript tail, plus the minimized sequence as an authored-fixture body (`format_version`, `start`, concrete `steps` with their observed outcomes). That body can be copied into `tests/scenarios/` as a regression fixture once its expectation is hand-authored.
-4. proptest records the failing seed in `crates/my_farm_core/tests/generated_sequences.proptest-regressions`. That case is replayed first on every later run.
+4. proptest records the failing seed next to the test file (`generated_sequences.proptest-regressions` or `demo_generated_sequences.proptest-regressions`). That case is replayed first on every later run.
 
 `an_injected_failure_shrinks_to_a_minimal_replayable_sequence` injects a property failure ("no harvest may complete") and checks three things: the result is at most 6 operations, it is 1-minimal, and it is reported as fixture JSON.
 
@@ -112,6 +120,5 @@ The web app keeps a bounded session evidence buffer (`apps/web/src/features/diag
 
 ## Not in this slice (remaining #127 scope)
 
-- Generated sequences on the Demo Farm runtime. The generated checks run on the full local runtime only.
 - Desktop and phone walkthrough captures.
 - Blocked-cleanup state where carried items cannot be deposited. Public Commands reject full-storage work at admission, so this fixture covers rejection and recovery only.
