@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "name": "first-bread",
+  "summary": "Opening loop to the first Bread: harvest the ripe plot, plant and harvest three more Wheat plots to reach level 2, buy the Oven, bake and collect Bread.",
+  "catalog": "default_catalog",
+  "runtimes": ["local_server", "demo_farm"],
+  "start": { "farm": "first_harvest_farm", "now_ms": 0 },
+  "steps": [
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-6" }, "outcome": "accepted" },
+    { "op": "settle" },
+    { "op": "command", "command": { "type": "sweep_plant", "crop_id": "wheat", "plot_ids": ["plot-1", "plot-2", "plot-3"] }, "outcome": "accepted" },
+    { "op": "settle" },
+    { "op": "advance_by", "ms": 12000 },
+    { "op": "command", "command": { "type": "sweep_harvest", "plot_ids": ["plot-1", "plot-2", "plot-3"] }, "outcome": "accepted" },
+    { "op": "settle" },
+    { "op": "command", "command": { "type": "buy_farmhouse_upgrade", "upgrade_kind": "oven" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "queue_oven_recipe", "recipe_id": "bread" }, "outcome": "accepted" },
+    { "op": "settle" },
+    { "op": "advance_by", "ms": 30000 },
+    { "op": "command", "command": { "type": "collect_oven_job" }, "outcome": "accepted" },
+    { "op": "settle" }
+  ],
+  "expect": {
+    "coins": 140,
+    "xp": 8,
+    "level": { "local_server": 2, "demo_farm": 5 },
+    "inventory": { "bread": 1, "corn": 3, "wheat": 8 },
+    "carried_items": {},
+    "queued_tasks": { "man": 0, "woman": 0 },
+    "blocked_tasks": {},
+    "reserved_targets": 0,
+    "planted": {},
+    "oven_jobs": 0,
+    "accepted_commands": 6,
+    "rejected_commands": 0,
+    "boundaries": ["pickup_tools", "harvest_crop", "deposit_items", "return_tools", "pickup_items", "plant_crop"]
+  }
+}

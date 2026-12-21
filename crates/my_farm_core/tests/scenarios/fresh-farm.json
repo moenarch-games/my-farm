@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "name": "fresh-farm",
+  "summary": "The player-facing first-minute Farm idles for a minute: starting stock, one ripe Wheat plot, idle Residents, nothing reserved.",
+  "catalog": "default_catalog",
+  "runtimes": ["local_server", "demo_farm"],
+  "start": { "farm": "first_harvest_farm", "now_ms": 0 },
+  "steps": [
+    { "op": "advance_to", "now_ms": 60000 },
+    { "op": "save_reload" }
+  ],
+  "expect": {
+    "now_ms": 60000,
+    "coins": 180,
+    "xp": 0,
+    "level": 1,
+    "inventory": { "corn": 3, "wheat": 6 },
+    "carried_items": {},
+    "queued_tasks": { "man": 0, "woman": 0 },
+    "blocked_tasks": {},
+    "reserved_targets": 0,
+    "planted": { "plot-6": "wheat" },
+    "oven_jobs": 0,
+    "accepted_commands": 0,
+    "rejected_commands": 0,
+    "boundaries": []
+  }
+}

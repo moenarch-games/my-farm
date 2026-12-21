@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "name": "competing-reservations",
+  "summary": "Both Residents are given field work that needs the single Hoe and then the single Sickle; a second claim on a reserved plot and a harvest of an unripe plot are rejected atomically.",
+  "catalog": "default_catalog",
+  "runtimes": ["local_server", "demo_farm"],
+  "start": { "farm": "new_farm", "now_ms": 0 },
+  "steps": [
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "woman" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "plant_crop", "plot_id": "plot-1", "crop_id": "wheat" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "man" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "plant_crop", "plot_id": "plot-2", "crop_id": "wheat" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "plant_crop", "plot_id": "plot-1", "crop_id": "wheat" }, "outcome": "rejected" },
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-2" }, "outcome": "rejected" },
+    { "op": "settle" },
+    { "op": "advance_by", "ms": 12000 },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "woman" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-1" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "select_resident", "resident_id": "man" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-2" }, "outcome": "accepted" },
+    { "op": "command", "command": { "type": "harvest_crop", "plot_id": "plot-1" }, "outcome": "rejected" },
+    { "op": "settle" }
+  ],
+  "expect": {
+    "coins": 180,
+    "xp": 2,
+    "level": 1,
+    "inventory": { "corn": 3, "wheat": 8 },
+    "carried_items": {},
+    "queued_tasks": { "man": 0, "woman": 0 },
+    "blocked_tasks": {},
+    "reserved_targets": 0,
+    "planted": {},
+    "oven_jobs": 0,
+    "accepted_commands": 8,
+    "rejected_commands": 3,
+    "boundaries": ["pickup_tools", "pickup_items", "plant_crop", "harvest_crop", "deposit_items", "return_tools"]
+  }
+}
