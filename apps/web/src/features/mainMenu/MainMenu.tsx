@@ -4,8 +4,9 @@ import { homePageHref, wikiPageHref } from "../../scenarioRoutes";
 import { updateFarmSettings, useFarmSettings } from "../../farmSettings";
 import { type FarmView } from "@my-farm/contracts";
 import { Metric } from "../hud/TopBar";
+import { DiagnosticsPanel } from "../diagnostics/DiagnosticsPanel";
 
-type MainMenuPanel = "home" | "settings" | "wiki" | "account";
+type MainMenuPanel = "home" | "settings" | "wiki" | "account" | "diagnostics";
 
 export function MainMenu({
   view,
@@ -69,6 +70,9 @@ export function MainMenu({
               <button type="button" onClick={() => setPanel("account")}>
                 Account
               </button>
+              <button type="button" onClick={() => setPanel("diagnostics")}>
+                Diagnostics
+              </button>
             </nav>
             <small>{message}</small>
           </>
@@ -101,6 +105,11 @@ export function MainMenu({
                 />
               </label>
             </div>
+          </MainMenuSubpanel>
+        ) : null}
+        {panel === "diagnostics" ? (
+          <MainMenuSubpanel title="Diagnostics" onBack={openHome}>
+            <DiagnosticsPanel runtime={demoMode ? "wasm_demo" : "http"} />
           </MainMenuSubpanel>
         ) : null}
         {panel === "wiki" ? (

@@ -42,26 +42,48 @@ export function createFarmCommandRunner({
   currentVersion,
   applySnapshot,
   notify,
+  record,
 }: {
   client: Pick<FarmClient, "command">;
   currentVersion: () => number;
   applySnapshot: ApplyFarmSnapshot;
   notify: (message: string) => void;
+  /** Receives every final Command outcome for the session evidence buffer. */
+  record?: (outcome: CommandOutcome) => void;
 }): SendCommand {
   return async (command) => {
+    let expectedVersion = currentVersion();
     try {
-      let response = await client.command({ expected_version: currentVersion(), command });
+      let response = await client.command({ expected_version: expectedVersion, command });
       if (!response.accepted && response.error?.startsWith("version mismatch")) {
         applySnapshot(response.version, response.view);
-        response = await client.command({ expected_version: response.version, command });
+        expectedVersion = response.version;
+        response = await client.command({ expected_version: expectedVersion, command });
       }
       applySnapshot(response.version, response.view);
       notify(response.notice?.message ?? (response.accepted ? "Command accepted" : response.error ?? "Command rejected"));
+      record?.({
+        command,
+        expectedVersion,
+        accepted: response.accepted,
+        error: response.error,
+        version: response.version,
+      });
       return { accepted: response.accepted, error: response.error };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Command failed";
       notify(errorMessage);
+      record?.({ command, expectedVersion, accepted: false, error: errorMessage, version: null });
       return { accepted: false, error: errorMessage };
     }
   };
 }
+
+export type CommandOutcome = {
+  command: FarmCommand;
+  expectedVersion: number;
+  accepted: boolean;
+  error: string | null;
+  /** Authoritative version after the Command; null when the transport failed. */
+  version: number | null;
+};

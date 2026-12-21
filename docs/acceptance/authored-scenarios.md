@@ -83,9 +83,35 @@ When a case fails, the following happens:
 
 Known gap found by these checks: [#303](https://github.com/moenarch-games/my-farm/issues/303). Selling, discarding or delivering stored items can spend items that a queued Resident pickup already reserved. The pickup then blocks with `missing_items`. Until that is decided, the availability check only covers transitions that grow a reservation.
 
+## Session evidence and diagnostics export
+
+The web app keeps a bounded session evidence buffer (`apps/web/src/features/diagnostics/`). It runs on both the full local runtime and the Demo Farm.
+
+- **What it records:**
+  - Runtime, build (package version, commit, Vite mode) and scenario identity.
+  - A content hash of the loaded catalog.
+  - Every final Command outcome: the Command, its expected and resulting Farm version, and the accept/reject reason.
+  - Farm version changes from load, poll, push and reset.
+  - Connection status.
+  - Runtime, uncaught and render errors.
+- **Bounds:**
+  - At most 200 entries. The oldest are dropped first and the number dropped is counted.
+  - Runs of the same poll, push, status or error are coalesced into one counted entry.
+  - Each recorded string is cut to 500 characters.
+  - An exported or imported file is at most 1 MiB.
+- **Where it lives:** in memory, mirrored to this tab's `sessionStorage` (`my-farm.evidence.v1`). An error or reload in the same tab keeps it. Nothing is uploaded.
+- **Recovery entrypoint:** a render error shows the "Something went wrong" screen instead of a blank page. It offers the export and "Reload Farm". The main menu has a **Diagnostics** panel with the same export.
+- **Export:**
+  - Explicit, as a local JSON download (`my-farm.evidence.v1` schema).
+  - URL credentials, query strings, token/secret/password pairs and bearer values are always scrubbed.
+  - The display name in `rename_resident` and any player-chosen Resident name in error text are always replaced.
+  - A save is included only after ticking "Include my farm save", which first explains what it contains. The Demo Farm includes its browser save. The local server includes the current Farm snapshot, because the server has no save-export endpoint.
+- **Import:** "Check an evidence file" validates a file against the schema, the entry kinds and the size limits, and reports why a malformed file is rejected. It never throws.
+
+`apps/web/tests/diagnostics-evidence.spec.ts` (Pages demo config) injects a render failure after a real Command. It checks that the exported bundle has the identity, catalog hash, the Command with its versions and the render error. It checks that the buffer survives "Reload Farm" and that a save appears only after the opt-in. Unit tests are in `evidence.test.ts`.
+
 ## Not in this slice (remaining #127 scope)
 
 - Generated sequences on the Demo Farm runtime. The generated checks run on the full local runtime only.
-- The diagnostics session-evidence buffer and its export, with redaction, size limits and import validation.
 - Desktop and phone walkthrough captures.
 - Blocked-cleanup state where carried items cannot be deposited. Public Commands reject full-storage work at admission, so this fixture covers rejection and recovery only.

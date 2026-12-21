@@ -1211,7 +1211,8 @@ button[aria-disabled="true"] {
 .main-menu__actions button,
 .main-menu__options button,
 .main-menu__subheader button,
-.main-menu__account button {
+.main-menu__account button,
+.main-menu__diagnostics button {
   min-width: 0;
   min-height: 46px;
   padding: 8px 10px;
@@ -1242,6 +1243,7 @@ button[aria-disabled="true"] {
 }
 
 .main-menu__settings,
+.main-menu__diagnostics,
 .main-menu__account,
 .main-menu__wiki {
   display: grid;
@@ -1249,6 +1251,7 @@ button[aria-disabled="true"] {
 }
 
 .main-menu__settings label,
+.main-menu__diagnostics label,
 .main-menu__account span,
 .main-menu__wiki div {
   min-width: 0;
@@ -1257,7 +1260,8 @@ button[aria-disabled="true"] {
   background: #e5edd4;
 }
 
-.main-menu__settings label {
+.main-menu__settings label,
+.main-menu__diagnostics label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1265,11 +1269,32 @@ button[aria-disabled="true"] {
   font-weight: 800;
 }
 
-.main-menu__settings input {
+.main-menu__settings input,
+.main-menu__diagnostics input[type="checkbox"] {
   width: 22px;
   height: 22px;
   flex: 0 0 auto;
   accent-color: #446d38;
+}
+
+.main-menu__diagnostics p {
+  margin: 0;
+}
+
+.main-menu__diagnostics-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.main-menu__diagnostics-import {
+  flex-wrap: wrap;
+}
+
+.main-menu__diagnostics-import input {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
 }
 
 .main-menu__wiki {
