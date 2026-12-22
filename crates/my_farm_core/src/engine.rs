@@ -339,6 +339,19 @@ pub fn apply_elapsed(
     }
     let previous_level = farm.level;
     let mut events = Vec::new();
+    // Each Customer Visit sees the shop as it was at that moment: Resident work
+    // due by then completes first, later work completes afterwards.
+    while let Some(visit_at_ms) = farm
+        .farm_shop
+        .as_ref()
+        .map(|shop| shop.next_customer_visit_at_ms)
+        .filter(|visit_at_ms| *visit_at_ms <= now_ms)
+    {
+        if resident_step_is_due(farm, visit_at_ms) {
+            events.extend(complete_resident_tasks(farm, catalog, visit_at_ms));
+        }
+        events.extend(advance_farm_shop_visits(farm, catalog, visit_at_ms));
+    }
     events.extend(complete_resident_tasks(farm, catalog, now_ms));
     events.extend(advance_farm_shop_visits(farm, catalog, now_ms));
     ensure_idle_cleanup_tasks(farm, catalog, now_ms);
@@ -351,6 +364,14 @@ pub fn apply_elapsed(
     }
     farm.last_update_ms = now_ms;
     events
+}
+
+/// Blocked Residents resume only through other completed work, not time alone.
+fn resident_step_is_due(farm: &FarmState, at_ms: i64) -> bool {
+    farm.resident_task_queues.iter().any(|(resident, queue)| {
+        !farm.blocked_resident_tasks.contains_key(resident)
+            && queue.first().is_some_and(|task| task.ready_at_ms <= at_ms)
+    })
 }
 
 fn advance_animal_production(farm: &mut FarmState, now_ms: i64) {

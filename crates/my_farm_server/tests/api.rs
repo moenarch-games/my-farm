@@ -539,6 +539,46 @@ async fn websocket_elapsed_time_persists_and_broadcasts_resident_task_completion
 }
 
 #[tokio::test]
+async fn websocket_elapsed_time_broadcasts_farm_shop_sale_once() {
+    let (addr, _server, pool) = websocket_test_server().await;
+    let (mut client, initial) = connect_gameplay_websocket(addr).await;
+
+    let mut farm = load_saved_farm(&pool).await;
+    farm.farm_shop = Some(my_farm_core::FarmShopState {
+        id: "farm-shop-1".to_owned(),
+        tile: Tile::new(3, 17),
+        stock: vec![my_farm_core::ItemStack::new("wheat", 3)],
+        stock_capacity: 30,
+        prices: Default::default(),
+        next_customer_visit_at_ms: jiff::Timestamp::now().as_millisecond() + 150,
+        visit_count: 0,
+        current_sale: None,
+        current_rejection: None,
+    });
+    save_test_farm(&pool, initial.version, &farm).await;
+
+    let sold = tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        websocket_farm_snapshot(&mut client),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(sold.version, initial.version + 1);
+    assert!(sold.view.coins > initial.view.coins);
+    let shop = sold.view.farm_shop.unwrap();
+    assert_eq!(shop.stock[0].quantity, 2);
+    assert!(shop.current_sale.is_some());
+
+    let no_duplicate = tokio::time::timeout(
+        std::time::Duration::from_millis(250),
+        websocket_json::<WebsocketServerMessage>(&mut client),
+    )
+    .await;
+    assert!(no_duplicate.is_err());
+}
+
+#[tokio::test]
 async fn websocket_elapsed_time_broadcasts_already_due_resident_task_once() {
     let (addr, _server, pool) = websocket_test_server().await;
     let (mut client, initial) = connect_gameplay_websocket(addr).await;
