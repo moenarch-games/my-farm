@@ -2128,9 +2128,10 @@ fn best_work_target_route(
     step: &ResidentTaskStep,
 ) -> Option<PlannedRoute> {
     let target_candidates = work_target_candidates(farm, step)?;
+    let search = WalkSearch::from(farm, start)?;
     let mut best: Option<(usize, i32, i32, i32, i32, PlannedRoute)> = None;
     for target in target_candidates {
-        let Some(path) = find_walk_path(farm, start, &target) else {
+        let Some(path) = search.path_to(&target) else {
             continue;
         };
         let score = (
@@ -2284,68 +2285,76 @@ fn approach_tiles_for_footprint(
 }
 
 fn find_walk_path(farm: &FarmState, start: &Tile, target: &Tile) -> Option<Vec<Tile>> {
-    if !is_walkable_tile(farm, start) || !is_walkable_tile(farm, target) {
-        return None;
-    }
-    if start == target {
-        return Some(Vec::new());
-    }
+    WalkSearch::from(farm, start)?.path_to(target)
+}
 
-    let start_key = tile_key(start);
-    let target_key = tile_key(target);
-    let mut queue = VecDeque::from([start_key]);
-    let mut visited = BTreeSet::from([start_key]);
-    let mut previous: BTreeMap<(i32, i32), (i32, i32)> = BTreeMap::new();
+const FARM_TILE_COUNT: usize = (FARM_GRID_SIZE * FARM_GRID_SIZE) as usize;
 
-    while let Some(current) = queue.pop_front() {
-        for neighbor in walk_neighbors(current) {
-            let neighbor_tile = Tile::new(neighbor.0, neighbor.1);
-            if !is_walkable_tile(farm, &neighbor_tile) || visited.contains(&neighbor) {
-                continue;
+fn tile_index(x: i32, y: i32) -> Option<usize> {
+    is_tile_inside_farm(&Tile::new(x, y)).then_some((y * FARM_GRID_SIZE + x) as usize)
+}
+
+/// One breadth-first search from `start` over the whole Farm; it answers every
+/// target's shortest path.
+struct WalkSearch {
+    start: usize,
+    /// The tile each reached tile was entered from; `start` maps to itself.
+    previous: [Option<usize>; FARM_TILE_COUNT],
+}
+
+impl WalkSearch {
+    /// `None` when `start` itself is not walkable.
+    fn from(farm: &FarmState, start: &Tile) -> Option<Self> {
+        let mut blocked = [false; FARM_TILE_COUNT];
+        let farm_house = (
+            Tile::new(FARM_HOUSE_TILE_X, FARM_HOUSE_TILE_Y),
+            FARM_HOUSE_FOOTPRINT,
+        );
+        for (origin, footprint) in structure_footprints(farm).into_iter().chain([farm_house]) {
+            for y in origin.y..origin.y + footprint.height {
+                for x in origin.x..origin.x + footprint.width {
+                    if let Some(index) = tile_index(x, y) {
+                        blocked[index] = true;
+                    }
+                }
             }
-            visited.insert(neighbor);
-            previous.insert(neighbor, current);
-            if neighbor == target_key {
-                return Some(reconstruct_path(start_key, target_key, &previous));
+        }
+        let start = tile_index(start.x, start.y).filter(|index| !blocked[*index])?;
+        let mut previous = [None; FARM_TILE_COUNT];
+        previous[start] = Some(start);
+        let mut queue = VecDeque::from([start]);
+        while let Some(current) = queue.pop_front() {
+            let x = current as i32 % FARM_GRID_SIZE;
+            let y = current as i32 / FARM_GRID_SIZE;
+            // This neighbor order decides between equally short paths.
+            for (x, y) in [(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)] {
+                let Some(neighbor) = tile_index(x, y) else {
+                    continue;
+                };
+                if !blocked[neighbor] && previous[neighbor].is_none() {
+                    previous[neighbor] = Some(current);
+                    queue.push_back(neighbor);
+                }
             }
-            queue.push_back(neighbor);
         }
+        Some(Self { start, previous })
     }
 
-    None
-}
-
-fn reconstruct_path(
-    start: (i32, i32),
-    target: (i32, i32),
-    previous: &BTreeMap<(i32, i32), (i32, i32)>,
-) -> Vec<Tile> {
-    let mut cursor = target;
-    let mut path = vec![Tile::new(cursor.0, cursor.1)];
-    while cursor != start {
-        let Some(next) = previous.get(&cursor) else {
-            break;
-        };
-        cursor = *next;
-        if cursor != start {
-            path.push(Tile::new(cursor.0, cursor.1));
+    /// The tiles walked after `start`, ending at `target`.
+    fn path_to(&self, target: &Tile) -> Option<Vec<Tile>> {
+        let mut cursor = tile_index(target.x, target.y)?;
+        self.previous[cursor]?;
+        let mut path = Vec::new();
+        while cursor != self.start {
+            path.push(Tile::new(
+                cursor as i32 % FARM_GRID_SIZE,
+                cursor as i32 / FARM_GRID_SIZE,
+            ));
+            cursor = self.previous[cursor]?;
         }
+        path.reverse();
+        Some(path)
     }
-    path.reverse();
-    path
-}
-
-fn walk_neighbors(tile: (i32, i32)) -> [(i32, i32); 4] {
-    [
-        (tile.0, tile.1 - 1),
-        (tile.0 - 1, tile.1),
-        (tile.0 + 1, tile.1),
-        (tile.0, tile.1 + 1),
-    ]
-}
-
-fn tile_key(tile: &Tile) -> (i32, i32) {
-    (tile.x, tile.y)
 }
 
 fn is_walkable_tile(farm: &FarmState, tile: &Tile) -> bool {
