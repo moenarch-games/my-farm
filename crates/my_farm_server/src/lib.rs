@@ -382,7 +382,13 @@ fn has_elapsed_visible_ready_transition(
         })
     });
 
-    crop_ready || resident_task_ready || machine_ready || animal_ready
+    // An empty shop's visits change nothing a client can see.
+    let shop_visit_due = farm
+        .farm_shop
+        .as_ref()
+        .is_some_and(|shop| !shop.stock.is_empty() && shop.next_customer_visit_at_ms <= now_ms);
+
+    crop_ready || resident_task_ready || machine_ready || animal_ready || shop_visit_due
 }
 
 fn elapsed_crossed_ready_at(ready_at_ms: i64, last_update_ms: i64, now_ms: i64) -> bool {
