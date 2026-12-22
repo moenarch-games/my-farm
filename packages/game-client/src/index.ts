@@ -205,13 +205,19 @@ function createGameplayWebsocketClient(url: string, platform: FarmClientPlatform
     });
 
     nextSocket.addEventListener("close", () => {
-      if (socket === nextSocket) {
-        socket = null;
+      // A socket replaced by a newer connect() closes late; it must not
+      // disturb the live connection.
+      if (socket !== nextSocket) {
+        return;
       }
+      socket = null;
       scheduleReconnect();
     });
 
     nextSocket.addEventListener("error", () => {
+      if (socket !== nextSocket) {
+        return;
+      }
       handlers?.error("Gameplay websocket disconnected");
     });
   };
