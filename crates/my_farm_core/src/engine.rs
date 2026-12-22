@@ -3251,88 +3251,36 @@ fn reserved_storage(farm: &FarmState, catalog: &CatalogDocument) -> (u32, u32) {
     let mut reserved_crop = 0;
     let mut reserved_barn = 0;
     for queue in farm.resident_task_queues.values() {
-        for task_index in 0..queue.len() {
-            for step_index in 0..queue[task_index].steps.len() {
-                let step = &queue[task_index].steps[step_index];
-                let outputs = match &step.work {
-                    ResidentTaskStepWork::DepositInventory { item_id, quantity } => {
-                        vec![ItemStack::new(item_id, *quantity)]
-                    }
-                    ResidentTaskStepWork::DepositItems { items, .. } => items.clone(),
-                    _ => {
-                        let outputs = step_inventory_outputs(farm, catalog, &step.work);
-                        if outputs.is_empty()
-                            || step_outputs_have_following_deposits(
-                                catalog, queue, task_index, step_index, &outputs,
-                            )
-                        {
-                            Vec::new()
-                        } else {
-                            outputs
+        // Walk backwards so each output is matched with the deposits after it. A
+        // deposit reserves its room once, even when it merges several outputs.
+        let mut later_deposits = BTreeMap::<String, u32>::new();
+        for step in queue.iter().rev().flat_map(|task| task.steps.iter().rev()) {
+            let stacks = match &step.work {
+                ResidentTaskStepWork::DepositInventory { item_id, quantity } => {
+                    let stacks = vec![ItemStack::new(item_id, *quantity)];
+                    add_projected_items(&mut later_deposits, &stacks);
+                    stacks
+                }
+                ResidentTaskStepWork::DepositItems { items, .. } => {
+                    add_projected_items(&mut later_deposits, items);
+                    items.clone()
+                }
+                work => {
+                    let mut outputs = step_inventory_outputs(farm, catalog, work);
+                    for output in &mut outputs {
+                        if let Some(deposited) = later_deposits.get_mut(&output.item_id) {
+                            let covered = output.quantity.min(*deposited);
+                            *deposited -= covered;
+                            output.quantity -= covered;
                         }
                     }
-                };
-                reserve_storage_outputs(catalog, &outputs, &mut reserved_crop, &mut reserved_barn);
-            }
+                    outputs
+                }
+            };
+            reserve_storage_outputs(catalog, &stacks, &mut reserved_crop, &mut reserved_barn);
         }
     }
     (reserved_crop, reserved_barn)
-}
-
-fn step_outputs_have_following_deposits(
-    _catalog: &CatalogDocument,
-    queue: &[ResidentTask],
-    task_index: usize,
-    step_index: usize,
-    outputs: &[ItemStack],
-) -> bool {
-    outputs.iter().all(|output| {
-        queue_has_following_deposit(
-            queue,
-            task_index,
-            step_index,
-            &output.item_id,
-            output.quantity,
-        )
-    })
-}
-
-fn queue_has_following_deposit(
-    queue: &[ResidentTask],
-    task_index: usize,
-    step_index: usize,
-    item_id: &str,
-    quantity: u32,
-) -> bool {
-    for (current_task_index, task) in queue.iter().enumerate().skip(task_index) {
-        let first_step_index = if current_task_index == task_index {
-            step_index + 1
-        } else {
-            0
-        };
-        for step in task.steps.iter().skip(first_step_index) {
-            match &step.work {
-                ResidentTaskStepWork::DepositInventory {
-                    item_id: deposit_item_id,
-                    quantity: deposit_quantity,
-                } => {
-                    if deposit_item_id == item_id && *deposit_quantity == quantity {
-                        return true;
-                    }
-                }
-                ResidentTaskStepWork::DepositItems { items, .. } => {
-                    if items
-                        .iter()
-                        .any(|item| item.item_id == item_id && item.quantity == quantity)
-                    {
-                        return true;
-                    }
-                }
-                _ => return false,
-            }
-        }
-    }
-    false
 }
 
 fn reserve_storage_outputs(
@@ -5430,7 +5378,7 @@ fn ensure_farm_shop_is_roadside(
     tile: &Tile,
     footprint: StructureFootprint,
 ) -> Result<(), CommandError> {
-    if tile.y + footprint.height != FARM_GRID_SIZE {
+    if tile.y != FARM_GRID_SIZE - footprint.height {
         return Err(CommandError::new("farm shop must be placed by the road"));
     }
     Ok(())
@@ -5463,8 +5411,8 @@ fn is_tile_inside_farm(tile: &Tile) -> bool {
 fn is_footprint_inside_farm(tile: &Tile, footprint: StructureFootprint) -> bool {
     tile.x >= 0
         && tile.y >= 0
-        && tile.x + footprint.width <= FARM_GRID_SIZE
-        && tile.y + footprint.height <= FARM_GRID_SIZE
+        && tile.x <= FARM_GRID_SIZE - footprint.width
+        && tile.y <= FARM_GRID_SIZE - footprint.height
 }
 
 fn footprints_overlap(
