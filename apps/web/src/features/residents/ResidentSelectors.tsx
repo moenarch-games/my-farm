@@ -69,7 +69,7 @@ export function CompactResidentSelector({
             <span className="resident-compact-selector__name">{resident.display_name}</span>
             <span className="resident-compact-selector__meta">
               <span>{selected ? "Selected" : sceneStateLabel(pose.state)}</span>
-              <strong>{status.queuedCount}</strong>
+              <strong title="Resident Tasks in the queue">{status.queuedCount}</strong>
             </span>
             {status.currentTask ? (
               <progress value={status.progress} max={1} aria-label={`${resident.display_name} task progress`} />

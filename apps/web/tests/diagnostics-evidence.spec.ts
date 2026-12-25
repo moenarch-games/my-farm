@@ -30,7 +30,10 @@ test("an injected render failure preserves replayable evidence and offers recove
   await page.evaluate(() => window.__myFarmInjectRenderFault?.());
   const recovery = page.getByRole("region", { name: "Farm error" });
   await expect(recovery).toBeVisible();
-  await expect(recovery).toContainText("Injected render fault");
+  await expect(recovery.getByRole("button", { name: "Reload Farm" })).toBeVisible();
+  await expect(recovery.getByRole("button", { name: "Export evidence" })).toBeHidden();
+  await recovery.getByText("Report this problem").click();
+  await expect(recovery.getByText("Injected render fault")).toBeVisible();
 
   // The buffer survives a reload of the tab, so the recovery screen can be left and evidence still exported.
   const evidence = await exportEvidence(page);

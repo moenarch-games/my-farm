@@ -94,7 +94,7 @@ export function InteractionToolSelector({
               ? "interaction-tool interaction-tool--default interaction-tool--active"
               : "interaction-tool interaction-tool--default"
           }
-          aria-label="Default"
+          aria-label="Select"
           aria-pressed={defaultToolSelected}
           onClick={() => {
             setSeedMenuOpen(false);
@@ -103,7 +103,7 @@ export function InteractionToolSelector({
           }}
         >
           <span className="interaction-tool__glyph interaction-tool__glyph--default" aria-hidden="true" />
-          <span>Default</span>
+          <span>Select</span>
         </button>
         <button
           type="button"

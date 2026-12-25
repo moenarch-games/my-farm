@@ -1,6 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import type { EvidenceRuntime } from "./evidence";
-import { DiagnosticsPanel } from "./DiagnosticsPanel";
+import { GraphicsUnavailable } from "../../app/GraphicsUnavailable";
+import { isGraphicsUnavailableError } from "../../app/graphics";
+import { ProblemReport } from "./ProblemReport";
 import { sessionEvidence } from "./sessionEvidence";
 
 type State = { error: Error | null };
@@ -32,24 +34,26 @@ export class FarmErrorBoundary extends Component<{ runtime: EvidenceRuntime; chi
     if (!this.state.error) {
       return this.props.children;
     }
+    if (isGraphicsUnavailableError(this.state.error)) {
+      return <GraphicsUnavailable />;
+    }
     return (
       <main className="app">
         <section className="main-menu" aria-label="Farm error">
           <div className="main-menu__panel">
             <div className="main-menu__title">
               <span>My Farm</span>
-              <h1>Something went wrong</h1>
+              <h1>The Farm view stopped</h1>
             </div>
             <p>
-              The Farm view stopped after an error: {this.state.error.message}. Your Farm is unchanged. The session
-              evidence below was kept so you can export it before reloading.
+              The game hit an error and cannot draw your Farm. The Farm itself is unchanged. Reload to go on playing.
             </p>
-            <DiagnosticsPanel runtime={this.props.runtime} />
             <div className="main-menu__actions">
               <button className="main-menu__primary" type="button" onClick={() => window.location.reload()}>
                 Reload Farm
               </button>
             </div>
+            <ProblemReport runtime={this.props.runtime} message={this.state.error.message} />
           </div>
         </section>
       </main>

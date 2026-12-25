@@ -1,5 +1,5 @@
 import { type CSSProperties } from "react";
-import { type FarmConnectionStatus } from "../../api";
+import { demoSaveWorks, type FarmConnectionStatus } from "../../api";
 import { ResourceIcon } from "../../components/ResourceIcon";
 import { type CatalogDocument, type FarmView } from "@my-farm/contracts";
 import { hudNoticeMessage, levelProgress } from "./hudStatus";
@@ -9,25 +9,30 @@ export function TopBar({
   view,
   message,
   connectionStatus,
+  demoMode,
+  scenario,
   onOpenMenu,
 }: {
   catalog: CatalogDocument;
   view: FarmView;
   message: string;
   connectionStatus: FarmConnectionStatus;
+  demoMode: boolean;
+  scenario: boolean;
   onOpenMenu: () => void;
 }) {
   const notice = hudNoticeMessage(message);
   return (
     <header className="top-bar">
       <strong className="top-bar__brand">My Farm</strong>
+      <span className="top-bar__level" aria-hidden="true">Level</span>
       <LevelProgressBadge catalog={catalog} view={view} />
       <span className="hud-chip hud-chip--coins">
         <ResourceIcon type="coins" />
         <span>{view.coins} coins</span>
       </span>
       <StorageSummaryChip view={view} />
-      <ConnectionStatus status={connectionStatus} />
+      {demoMode ? <SaveStatus scenario={scenario} /> : <ConnectionStatus status={connectionStatus} />}
       <HudNotice message={notice} />
       <button className="top-bar__menu-button" type="button" onClick={onOpenMenu}>
         Menu
@@ -87,6 +92,29 @@ export function HudNotice({ message }: { message: string | null }) {
     <small className={message ? "hud-notice" : "hud-notice hud-notice--empty"} aria-live="polite">
       {message ?? ""}
     </small>
+  );
+}
+
+/** The browser demo has no server to be connected to; what matters there is whether the Farm is kept. */
+function SaveStatus({ scenario }: { scenario: boolean }) {
+  if (scenario) {
+    return (
+      <span className="connection-status" title="A Scenario is a practice Farm. It is not saved.">
+        Practice
+      </span>
+    );
+  }
+  return demoSaveWorks() ? (
+    <span className="connection-status" title="Your Farm is saved in this browser after each action.">
+      Saved
+    </span>
+  ) : (
+    <span
+      className="connection-status connection-status--disconnected"
+      title="This browser blocks or has filled its site storage, so your Farm is not saved."
+    >
+      Not saved
+    </span>
   );
 }
 

@@ -38,6 +38,7 @@ export function useFarmRuntime({
     demoMode ? "synced" : "disconnected",
   );
   const [nowMs, setNowMs] = useState(Date.now());
+  const [loadFailed, setLoadFailed] = useState(false);
   const versionRef = useRef(0);
 
   useLayoutEffect(() => {
@@ -92,13 +93,16 @@ export function useFarmRuntime({
     if (!demoMode) {
       return;
     }
-    load().catch(reportRuntimeError);
+    load().catch((error: unknown) => {
+      setLoadFailed(true);
+      reportRuntimeError(error);
+    });
   }, [demoMode, load, reportRuntimeError]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
-      if (!demoMode) {
+      if (!demoMode || loadFailed) {
         return;
       }
       client
@@ -112,7 +116,7 @@ export function useFarmRuntime({
         .catch(reportRuntimeError);
     }, clockIntervalMs);
     return () => window.clearInterval(timer);
-  }, [applyTrackedSnapshot, client, demoMode, reportRuntimeError]);
+  }, [applyTrackedSnapshot, client, demoMode, loadFailed, reportRuntimeError]);
 
   useEffect(() => {
     if (demoMode || !client.connect) {
@@ -168,6 +172,8 @@ export function useFarmRuntime({
     view,
     version,
     message,
+    /** The browser demo could not start; only a page reload tries again. */
+    loadFailed,
     notify: setMessage,
     connectionStatus,
     nowMs,

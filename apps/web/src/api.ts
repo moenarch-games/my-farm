@@ -21,6 +21,7 @@ import { currentScenarioId } from "./scenarioRoutes";
 
 const defaultApiPort = "8081";
 const demoSaveKey = "my-farm.demo.save.v1";
+let demoSaveBlocked = false;
 
 export type { FarmClient, FarmConnectionHandlers, FarmConnectionStatus };
 
@@ -29,8 +30,14 @@ export function readDemoSave(): string | null {
   try {
     return window.localStorage.getItem(demoSaveKey);
   } catch {
+    demoSaveBlocked = true;
     return null;
   }
+}
+
+/** Whether the browser demo can write its save. False when the browser blocks or has filled site storage. */
+export function demoSaveWorks(): boolean {
+  return !demoSaveBlocked;
 }
 
 export function createFarmClient(baseUrl = import.meta.env.VITE_API_BASE_URL ?? defaultBaseUrl()): FarmClient {
@@ -84,14 +91,20 @@ function createWasmDemoClient(): FarmClient {
     if (scenarioId) {
       return createScenarioRuntime(module.DemoFarmRuntime, scenarioId, Date.now());
     }
-    return new module.DemoFarmRuntime(window.localStorage.getItem(demoSaveKey) ?? undefined, Date.now());
+    return new module.DemoFarmRuntime(readDemoSave() ?? undefined, Date.now());
   }
 
   function persist(nextRuntime: WasmDemoRuntime) {
     if (scenarioId) {
       return;
     }
-    window.localStorage.setItem(demoSaveKey, nextRuntime.save_json());
+    try {
+      window.localStorage.setItem(demoSaveKey, nextRuntime.save_json());
+      demoSaveBlocked = false;
+    } catch {
+      // The Command was applied, so play goes on. The top bar says that it is not saved.
+      demoSaveBlocked = true;
+    }
   }
 
   return {

@@ -3,6 +3,9 @@ import type { BasicFarmScenarioId } from "@my-farm/game-model/basicFarmScenarios
 import { createFarmClient } from "./api";
 import { InteractionToolSelector } from "./components/InteractionToolSelector";
 import { appRouteFromLocation, type AppRoute } from "./scenarioRoutes";
+import { BootScreen } from "./app/BootScreen";
+import { GraphicsUnavailable } from "./app/GraphicsUnavailable";
+import { graphicsSupported, useGraphicsLost } from "./app/graphics";
 import { ScenarioBanner } from "./app/ScenarioBanner";
 import { StandaloneWikiPage } from "./app/StandaloneWikiPage";
 import { scenarioSceneConfig, scenarioTitleLabel } from "./app/scenarioScene";
@@ -22,6 +25,7 @@ import { FarmersMarket } from "./features/market/FarmersMarket";
 import { MobileFarmHud } from "./features/mobile/MobileFarmHud";
 import { CompactResidentSelector } from "./features/residents/ResidentSelectors";
 import { DevFaultInjector } from "./features/diagnostics/DevFaultInjector";
+import { ProblemReport } from "./features/diagnostics/ProblemReport";
 import { FarmErrorBoundary } from "./features/diagnostics/FarmErrorBoundary";
 import { useFarmRuntime } from "./features/runtime/useFarmRuntime";
 import { SelectionPanel } from "./features/selection/SelectionPanel";
@@ -36,6 +40,10 @@ export function App() {
   const [initialRoute] = useState<AppRoute>(() => appRouteFromLocation());
   if (initialRoute.type === "wiki") {
     return <StandaloneWikiPage demoMode={demoMode} />;
+  }
+  // Before the game download, so a browser without 3D graphics gets a plain answer at once.
+  if (!graphicsSupported()) {
+    return <GraphicsUnavailable />;
   }
   return (
     <FarmErrorBoundary runtime={client.runtime}>
@@ -55,7 +63,7 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
     client,
     initialMessage: scenarioId
       ? `Loading ${scenarioTitleLabel(scenarioId)}...`
-      : demoMode ? "Loading browser demo..." : "Connecting to local server...",
+      : demoMode ? "Loading your Farm..." : "Connecting to local server...",
     loadedMessage: scenarioId
       ? scenarioTitleLabel(scenarioId)
       : demoMode ? "Demo farm loaded" : "Local farm synced",
@@ -73,9 +81,11 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
   const house = useHouseInteriorController({ catalog, view, send, notify });
   const guidance = useFarmGuidance({ view, enabled: !scenarioId });
   const [screen, setScreen] = useState<GameScreen>(scenarioId ? "playing" : "main_menu");
+  const [menuOpened, setMenuOpened] = useState(false);
   const [playScene, setPlayScene] = useState<PlayScene>("farm");
   const [marketOpen, setMarketOpen] = useState(false);
   const mobileLayout = useMediaQuery("(max-width: 760px)");
+  const graphicsLost = useGraphicsLost();
   const ordersRef = useRef<HTMLElement | null>(null);
 
   const startNewFarm = async () => {
@@ -91,6 +101,7 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
   const openMainMenu = () => {
     interaction.dismissTools();
     setMarketOpen(false);
+    setMenuOpened(true);
     setScreen("main_menu");
   };
 
@@ -124,11 +135,26 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
     notify("Returned to Farm");
   };
 
+  if (runtime.loadFailed) {
+    return (
+      <BootScreen title="The Farm did not load">
+        <p>Part of the game could not be downloaded or started. Check your connection, then reload the page.</p>
+        <p>Your saved Farm is not affected.</p>
+        <div className="boot-screen__actions">
+          <button className="boot-screen__primary" type="button" onClick={() => window.location.reload()}>
+            Reload Farm
+          </button>
+        </div>
+        <ProblemReport runtime={client.runtime} message={runtime.message} />
+      </BootScreen>
+    );
+  }
+
   if (!view || !catalog) {
     return (
-      <main className="app loading">
-        <p>{runtime.message}</p>
-      </main>
+      <BootScreen loading>
+        <p role="status">{runtime.message}</p>
+      </BootScreen>
     );
   }
 
@@ -159,6 +185,8 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
               view={view}
               message={runtime.message}
               connectionStatus={runtime.connectionStatus}
+              demoMode={demoMode}
+              scenario={scenarioId !== null}
               onOpenMenu={openMainMenu}
             />
             {scenarioId ? <ScenarioBanner scenarioId={scenarioId} /> : null}
@@ -247,6 +275,8 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
             view={view}
             message={runtime.message}
             demoMode={demoMode}
+            scenario={scenarioId !== null}
+            opened={menuOpened}
             onContinue={() => setScreen("playing")}
             onNewFarm={startNewFarm}
             onOpenMarket={() => {
@@ -274,6 +304,18 @@ function FarmGame({ scenarioId }: { scenarioId: BasicFarmScenarioId | null }) {
           residentSelected={selection?.type === "resident"}
           onInspect={interaction.select}
         />
+      ) : null}
+      {graphicsLost ? (
+        <section className="graphics-lost" role="alert">
+          <h2>The 3D view has stopped</h2>
+          <p>
+            The browser stopped 3D graphics for this page. The view often comes back by itself after a few seconds. If
+            it does not, reload the Farm.
+          </p>
+          <button className="main-menu__primary" type="button" onClick={() => window.location.reload()}>
+            Reload Farm
+          </button>
+        </section>
       ) : null}
     </main>
   );

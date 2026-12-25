@@ -80,8 +80,7 @@ function playCue(sequence: FeedbackSequence, soundEnabled: boolean, report: (out
 
 export function HarvestFeedbackLayer({ catalog, view }: { catalog: CatalogDocument; view: FarmView }) {
   const settings = useFarmSettings();
-  const systemReducedMotion = usePrefersReducedMotion();
-  const stillFrame = systemReducedMotion || settings.reducedMotion;
+  const stillFrame = usePrefersReducedMotion();
   const [sequences, setSequences] = useState<Partial<Record<FeedbackKitName, FeedbackSequence>>>({});
   const [active, setActive] = useState<ActiveFeedback[]>([]);
   const [sounds, setSounds] = useState<Record<string, SoundOutcome>>({});
