@@ -173,6 +173,7 @@ test("sends commands and reset over the gameplay websocket without REST gameplay
 
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "New Farm" }).click();
+  await page.getByRole("button", { name: "Replace my Farm" }).click();
 
   if (testInfo.project.name === "mobile") {
     await expect(page.getByText("Farm reset")).toHaveText("Farm reset");
@@ -1380,7 +1381,7 @@ test("interaction tools expose one seed picker and change the cursor", async ({ 
   await expect(page.locator(".field-hit-target").first()).toHaveCSS("cursor", /pointer/);
   await tools.getByRole("button", { name: "Build" }).click();
   await expect(page.getByRole("navigation", { name: "Structures" })).toBeVisible();
-  await tools.getByRole("button", { name: "Default" }).click();
+  await tools.getByRole("button", { name: "Select" }).click();
   await expect(page.getByRole("navigation", { name: "Structures" })).toBeHidden();
   await expect(page.locator(".field-hit-target").first()).toHaveCSS("cursor", /pointer/);
 
@@ -1433,6 +1434,7 @@ test("top bar menu returns to the main menu", async ({ page }, testInfo) => {
   await expect(page.getByRole("region", { name: "Main menu" })).toBeVisible();
 
   await page.getByRole("button", { name: "New Farm" }).click();
+  await page.getByRole("button", { name: "Replace my Farm" }).click();
   if (testInfo.project.name === "mobile") {
     await expect(page.getByRole("navigation", { name: "Farm actions" })).toBeVisible();
     await expect(page.getByText("Farm reset")).toHaveText("Farm reset");
@@ -1446,6 +1448,7 @@ test("new farm offers compact dismissible guidance while keeping play available"
   await mockFarmApi(page);
   await page.goto("/");
   await page.getByRole("button", { name: "New Farm" }).click();
+  await page.getByRole("button", { name: "Replace my Farm" }).click();
   const guidance = page.getByRole("region", { name: "Farm guidance" });
   await expect(guidance).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Guided Tutorial" })).toHaveCount(0);
@@ -1505,6 +1508,7 @@ test("Farm guidance allows ordinary planting commands while visible", async ({ p
   await page.goto("/");
 
   await page.getByRole("button", { name: "New Farm" }).click();
+  await page.getByRole("button", { name: "Replace my Farm" }).click();
 
   const guidance = page.getByRole("region", { name: "Farm guidance" });
   await expect(guidance).toBeVisible();
@@ -3082,7 +3086,7 @@ test("default field tool cancels harvest dragging", async ({ page }, testInfo) =
   const tools = page.locator(".interaction-tools");
 
   await tools.getByRole("button", { name: "Harvest" }).click();
-  await tools.getByRole("button", { name: "Default" }).click();
+  await tools.getByRole("button", { name: "Select" }).click();
   await dragHarvestSweep(page, firstFieldPoint, secondFieldPoint);
   await page.waitForTimeout(150);
 
@@ -4635,6 +4639,7 @@ async function resetFarmFromPlaying(page: Page, projectName: string) {
   }
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "New Farm" }).click();
+  await page.getByRole("button", { name: "Replace my Farm" }).click();
 }
 
 async function openFarmhouseSelection(page: Page) {

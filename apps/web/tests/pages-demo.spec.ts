@@ -99,6 +99,7 @@ test("pages demo persists a Farmhouse Oven production save in localStorage", asy
 
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "New Farm" }).click();
+  await page.getByRole("button", { name: "Replace my Farm" }).click();
   await expect(page.getByText("Demo farm reset")).toBeVisible();
   const guidance = page.getByRole("region", { name: "Farm guidance" });
   await expect(guidance).toBeVisible();
