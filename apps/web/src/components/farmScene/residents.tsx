@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import type {
   ResidentFacing,
   ResidentHeldTool,
@@ -774,20 +775,4 @@ function residentPalette(variant: "woman" | "man") {
         hat: "#7d5642",
         hair: "#4b332c",
       };
-}
-
-function usePrefersReducedMotion() {
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(query.matches);
-    const onChange = () => {
-      setReducedMotion(query.matches);
-    };
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-  }, []);
-
-  return reducedMotion;
 }
