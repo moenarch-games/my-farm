@@ -97,8 +97,8 @@ function ScenarioIndex({ onSelectScenario }: { onSelectScenario: (scenarioId: Ba
   return (
     <div className="wiki-panel__scenarios" aria-label="Basic Farm Scenarios">
       <p className="wiki-panel__intro">
-        Learn the browser Demo Farm through compact scenarios that name what the player sees, what changes on
-        the Farm, and which model terms apply.
+        Seven short lessons. Open a Scenario to try it on a practice Farm, or choose Read for the steps. Your own
+        saved Farm does not change.
       </p>
       <ol className="wiki-panel__scenario-list">
         {basicFarmScenarios.map((scenario) => (

@@ -1,7 +1,10 @@
 import { WikiPanel } from "../components/WikiPanel";
 import { homePageHref } from "../scenarioRoutes";
+import { usePageTitle } from "./usePageTitle";
 
 export function StandaloneWikiPage({ demoMode }: { demoMode: boolean }) {
+  usePageTitle("Wiki");
+
   return (
     <main className="wiki-page">
       <section className="wiki-page__shell" aria-label="Wiki page">
