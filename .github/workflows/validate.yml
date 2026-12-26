@@ -100,7 +100,7 @@ jobs:
       actions: read
       contents: read
       packages: read
-    uses: moritzbrantner/reusable-workflows/.github/workflows/build-artifact.yml@5291d5162b128faca9dd83edba24e7342730e604
+    uses: moritzbrantner/reusable-workflows/.github/workflows/build-artifact.yml@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
     with:
       source_sha: ${{ needs.resolve-farm-art-source.outputs.source_sha }}
       artifact_key: my-farm-crop-art-v1
@@ -121,7 +121,7 @@ jobs:
       actions: read
       contents: read
       packages: read
-    uses: moritzbrantner/reusable-workflows/.github/workflows/build-artifact.yml@5291d5162b128faca9dd83edba24e7342730e604
+    uses: moritzbrantner/reusable-workflows/.github/workflows/build-artifact.yml@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
     with:
       source_sha: ${{ needs.resolve-farm-art-source.outputs.wasm_source_sha }}
       artifact_key: my-farm-wasm-demo-v1
@@ -250,7 +250,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Consume verified WASM demo
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@5291d5162b128faca9dd83edba24e7342730e604
+        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           producer_run_id: ${{ needs.build-wasm-demo.outputs.producer_run_id }}
           receipt_artifact_name: ${{ needs.build-wasm-demo.outputs.receipt_artifact_name }}
@@ -269,7 +269,7 @@ jobs:
           cp -R .artifacts/my-farm-wasm/. apps/web/src/generated/my_farm_wasm
 
       - name: Consume verified generated Wheat artwork
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@5291d5162b128faca9dd83edba24e7342730e604
+        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           producer_run_id: ${{ needs.build-farm-art.outputs.producer_run_id }}
           receipt_artifact_name: ${{ needs.build-farm-art.outputs.receipt_artifact_name }}
@@ -334,7 +334,7 @@ jobs:
     needs: [resolve-farm-art-source, build-farm-art, build-wasm-demo, validate-core, validate-web]
     runs-on: ubuntu-latest
     steps:
-      - uses: moritzbrantner/reusable-workflows/.github/actions/merge-ready@b0f25f241d76af2584dfc9e375084ff5c5cb97da
+      - uses: moritzbrantner/reusable-workflows/.github/actions/merge-ready@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           needs: ${{ toJSON(needs) }}
           required: '["resolve-farm-art-source","build-farm-art","build-wasm-demo","validate-core","validate-web"]'
@@ -366,7 +366,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Consume verified WASM demo
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@5291d5162b128faca9dd83edba24e7342730e604
+        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           producer_run_id: ${{ needs.build-wasm-demo.outputs.producer_run_id }}
           receipt_artifact_name: ${{ needs.build-wasm-demo.outputs.receipt_artifact_name }}
@@ -385,7 +385,7 @@ jobs:
           cp -R .artifacts/my-farm-wasm/. apps/web/src/generated/my_farm_wasm
 
       - name: Consume verified generated Wheat artwork
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@5291d5162b128faca9dd83edba24e7342730e604
+        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           producer_run_id: ${{ needs.build-farm-art.outputs.producer_run_id }}
           receipt_artifact_name: ${{ needs.build-farm-art.outputs.receipt_artifact_name }}
