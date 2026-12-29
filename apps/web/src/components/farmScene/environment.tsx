@@ -2,6 +2,7 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useSimpleGraphics } from "../../app/graphics";
 import { FARM_GRID_SIZE } from "@my-farm/game-model/selectors";
 import { chanceOf, type Animal, type AnimalMind, type Intent } from "../farmKit/animals";
 import { LiveAnimal } from "../farmKit/LiveAnimal";
@@ -222,6 +223,7 @@ function scatter({ name, count, size, far = false }: Growth): Spot[] {
 }
 
 function Wayside() {
+  const simple = useSimpleGraphics();
   const fence = useMemo(() => {
     const spots: Spot[] = [];
     for (let at = -HALF + 1; at < HALF; at += 2) {
@@ -243,7 +245,7 @@ function Wayside() {
       <Piece name="sunflowers" position={[2.2, 0, HALF + 0.12]} />
       <Piece name="sunflowers" position={[-9.9, 0, 7.4]} rotation={[0, 0.4, 0]} />
       <Piece name="well" position={[-10.8, 0, -0.6]} rotation={[0, 0.6, 0]} scale={1.1} />
-      {GROWTH.map((growth) => <Growing key={growth.name} growth={growth} />)}
+      {GROWTH.filter((growth) => !simple || growth.name.startsWith("tree")).map((growth) => <Growing key={growth.name} growth={growth} />)}
     </>
   );
 }

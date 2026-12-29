@@ -21,6 +21,7 @@ import {
 import { FarmAsset, type StructureAssetKind, type StructureDetails } from "./farmScene/assets";
 import { Car, CountryLife, FarmSurroundings, Lawn, ROAD_Z } from "./farmScene/environment";
 import { residentAnimal, residentCarries, residentWorkPlace, shedTools, storedGoods, visitorAt } from "./farmScene/farmPresentation";
+import { Sunlight } from "./farmScene/Sunlight";
 import { WithKit } from "./farmKit/Piece";
 import { cropAppearanceForCrop, cropAppearanceLabel, cropStage } from "@my-farm/game-model";
 import { FarmResidentFigure, type FarmResidentPresentation } from "./farmScene/residents";
@@ -129,20 +130,7 @@ export function FarmScene({
     >
       <color attach="background" args={["#84bf57"]} />
       <hemisphereLight args={["#ffffff", "#d3dcb8", 1.95]} />
-      <directionalLight
-        position={[8, 11, 6.5]}
-        color="#fff3dc"
-        intensity={2.15}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0006}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-17}
-        shadow-camera-right={17}
-        shadow-camera-top={17}
-        shadow-camera-bottom={-17}
-      />
-      <ShadowPace />
+      <Sunlight position={[8, 11, 6.5]} color="#fff3dc" intensity={2.15} reach={17} mapSize={2048} />
       <FarmCameraController activeFieldTool={activeFieldTool} harvestSweep={harvestSweep} plantSweep={plantSweep} />
       <group>
         <FarmSurroundings />
@@ -379,28 +367,6 @@ export function FarmScene({
       </group>
     </Canvas>
   );
-}
-
-/**
- * Draws the sun's shadows anew in every second picture, and in every fourth where pictures take long.
- * Nobody sees a shadow a sixtieth of a second late, and a phone draws the Farm once less.
- */
-function ShadowPace() {
-  const gl = useThree((state) => state.gl);
-  const count = useRef(0);
-  const pace = useRef(1 / 60);
-  useEffect(() => {
-    gl.shadowMap.autoUpdate = false;
-    return () => {
-      gl.shadowMap.autoUpdate = true;
-    };
-  }, [gl]);
-  useFrame((_, delta) => {
-    pace.current += (Math.min(delta, 0.2) - pace.current) * 0.05;
-    count.current += 1;
-    if (count.current % (pace.current > 1 / 34 ? 4 : 2) === 0) gl.shadowMap.needsUpdate = true;
-  });
-  return null;
 }
 
 /** A customer's car

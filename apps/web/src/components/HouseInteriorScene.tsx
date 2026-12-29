@@ -27,6 +27,7 @@ import { isResidentInsideHouse, residentVisualPresentation } from "@my-farm/game
 import type { CatalogDocument, FarmCommand, FarmView } from "@my-farm/contracts";
 import { ResidentPerson } from "./farmScene/residents";
 import { usePrefersReducedMotion } from "./farmScene/usePrefersReducedMotion";
+import { Sunlight } from "./farmScene/Sunlight";
 import { farmIcon } from "./farmIcons";
 import { WithKit } from "./farmKit/Piece";
 import { Door, Furniture, furnitureTurn, Oven, RoomSpace, ROOM_TILE } from "./houseRoom";
@@ -208,7 +209,7 @@ export function HouseInteriorScene({
       >
         <color attach="background" args={["#a9d8dd"]} />
         <hemisphereLight args={["#fffaf0", "#c9b79a", 1.9]} />
-        <directionalLight position={[4, 8, 5]} color="#fff1d8" intensity={2} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} shadow-bias={-0.0008} shadow-normalBias={0.02} />
+        <Sunlight position={[4, 8, 5]} color="#fff1d8" intensity={2} reach={5} mapSize={1024} />
         <HouseCameraController frame={cameraFrame} onReady={setCameraApi} />
         {mode === "overview" ? (
           <HouseOverviewSet
