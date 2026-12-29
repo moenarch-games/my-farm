@@ -8,7 +8,7 @@ import type { StructureProductionStatus } from "@my-farm/game-model/structureSta
 import { colorForItem } from "../../assets/sprites";
 import { farmIcon } from "../farmIcons";
 import type { Animal, AnimalMind, Intent } from "../farmKit/animals";
-import { LiveAnimal } from "../farmKit/Animals";
+import { LiveAnimal } from "../farmKit/LiveAnimal";
 import { Bubble } from "../farmKit/icons";
 import { Piece, useFarmPieces, WithKit } from "../farmKit/Piece";
 import type { PieceFacts, Point } from "../farmKit/pieces";

@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { FARM_GRID_SIZE } from "@my-farm/game-model/selectors";
 import { chanceOf, type Animal, type AnimalMind, type Intent } from "../farmKit/animals";
-import { LiveAnimal } from "../farmKit/Animals";
+import { LiveAnimal } from "../farmKit/LiveAnimal";
 import { Copies, Piece, useFarmPieces, WithKit, type Spot } from "../farmKit/Piece";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
