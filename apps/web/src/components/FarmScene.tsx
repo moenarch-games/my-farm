@@ -1,5 +1,5 @@
 import { Html, OrbitControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ElementRef } from "react";
 import * as THREE from "three";
@@ -18,8 +18,12 @@ import {
   type StructureFootprint,
   type StructureSelection,
 } from "@my-farm/game-model/selectors";
-import { FarmArrivalEnvironment, FarmAsset, type FarmAssetKind } from "./farmScene/assets";
-import { cropAppearanceForCrop, cropAppearanceLabel } from "@my-farm/game-model";
+import { FarmAsset, type StructureAssetKind, type StructureDetails } from "./farmScene/assets";
+import { Car, CountryLife, FarmSurroundings, Lawn, ROAD_Z } from "./farmScene/environment";
+import { residentAnimal, residentCarries, residentWorkPlace, shedTools, storedGoods, visitorAt } from "./farmScene/farmPresentation";
+import { Sunlight } from "./farmScene/Sunlight";
+import { WithKit } from "./farmKit/Piece";
+import { cropAppearanceForCrop, cropAppearanceLabel, cropStage } from "@my-farm/game-model";
 import { FarmResidentFigure, type FarmResidentPresentation } from "./farmScene/residents";
 import { HarvestFeedbackLayer } from "./farmScene/HarvestFeedbackLayer";
 import {
@@ -50,7 +54,6 @@ const MOVE_TILE_BLOCKED_COLOR = "#a9333f";
 const BOARD_ORIGIN = -(FARM_GRID_SIZE - 1) / 2;
 const CAMERA_PADDING_PX = 32;
 const RAYCAST_MATERIAL_OPACITY = 0.001;
-const FARM_ROAD_WORLD_Z = 9.52;
 const PAN_SCREEN_RIGHT = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
 const PAN_SCREEN_UP = new THREE.Vector3(-0.4082482904638631, 0.8164965809277261, -0.4082482904638631);
 
@@ -119,26 +122,19 @@ export function FarmScene({
       style={{ position: "absolute", inset: 0, width: "100vw", height: "100vh" }}
       gl={{ preserveDrawingBuffer: true }}
       orthographic
-      camera={{ position: [15, 15, 15], zoom: 28, near: 0.1, far: 100 }}
+      // The countryside goes on behind the camera's own place, hence the negative near plane.
+      camera={{ position: [15, 15, 15], zoom: 28, near: -90, far: 160 }}
+      flat
       shadows
       dpr={[1, 2]}
     >
-      <color attach="background" args={["#9fd3d1"]} />
-      <hemisphereLight args={["#d7f3ee", "#536a5e", 1.25]} />
-      <ambientLight intensity={0.42} />
-      <directionalLight
-        position={[7, 12, 6]}
-        intensity={2.35}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-12}
-        shadow-camera-right={12}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
-      />
+      <color attach="background" args={["#84bf57"]} />
+      <hemisphereLight args={["#ffffff", "#d3dcb8", 1.95]} />
+      <Sunlight position={[8, 11, 6.5]} color="#fff3dc" intensity={2.15} reach={17} mapSize={2048} />
       <FarmCameraController activeFieldTool={activeFieldTool} harvestSweep={harvestSweep} plantSweep={plantSweep} />
       <group>
-        <FarmArrivalEnvironment />
+        <FarmSurroundings />
+        <Lawn />
         <HarvestFeedbackLayer catalog={catalog} view={view} />
         <FarmGround
           view={view}
@@ -190,8 +186,8 @@ export function FarmScene({
           label="Silo"
           hitLabel="Silo"
           tile={view.silo_tile}
-          color="#d8b65a"
           footprint={structureFootprint("silo")}
+          details={{ tier: view.silo_upgrade_tier, goods: storedGoods(view, "silo") }}
           selected={selection?.type === "silo"}
           buildPlacement={buildPlacement}
           movingStructure={movingStructure}
@@ -208,8 +204,8 @@ export function FarmScene({
           label="Barn"
           hitLabel="Barn"
           tile={view.barn_tile}
-          color="#b95346"
           footprint={structureFootprint("barn")}
+          details={{ tier: view.barn_upgrade_tier, goods: storedGoods(view, "barn"), visitor: visitorAt(view, nowMs, "barn", view.barn_tile, structureFootprint("barn")) }}
           selected={selection?.type === "barn"}
           buildPlacement={buildPlacement}
           movingStructure={movingStructure}
@@ -248,8 +244,13 @@ export function FarmScene({
               label={shelter.kind === "chicken_coop" ? "Chickens" : "Cows"}
               hitLabel={hitLabel}
               tile={shelter.tile}
-              color={shelter.kind === "chicken_coop" ? "#d8a64e" : "#b98762"}
               footprint={structureFootprint(shelter.kind)}
+              details={{
+                animals: shelter.animals,
+                feedItemId: catalog.shelters.find((entry) => entry.kind === shelter.kind)?.feed_item_id,
+                productItemId: catalog.shelters.find((entry) => entry.kind === shelter.kind)?.product_item_id,
+                visitor: visitorAt(view, nowMs, "animal", shelter.tile, structureFootprint(shelter.kind), shelter.id),
+              }}
               productionStatus={status}
               productionStatusLabel={productionStatusLabel(hitLabel, catalog, status)}
               selected={selection?.type === "shelter" && selection.id === shelter.id}
@@ -271,8 +272,8 @@ export function FarmScene({
             label="Orders"
             hitLabel="Delivery Board"
             tile={view.delivery_board_tile}
-            color="#d7c48a"
             footprint={structureFootprint("delivery_board")}
+            details={{ orders: view.delivery_orders.length }}
             selected={selection?.type === "delivery_board"}
             buildPlacement={buildPlacement}
             movingStructure={movingStructure}
@@ -291,8 +292,8 @@ export function FarmScene({
             label="Tools"
             hitLabel="Tool Shed"
             tile={view.tool_shed.tile}
-            color="#6f8f88"
             footprint={structureFootprint("tool_shed")}
+            details={{ tools: shedTools(view) }}
             selected={selection?.type === "tool_shed" && selection.id === view.tool_shed.id}
             buildPlacement={buildPlacement}
             movingStructure={movingStructure}
@@ -311,8 +312,8 @@ export function FarmScene({
             label="Shop"
             hitLabel="Farm Shop"
             tile={view.farm_shop.tile}
-            color="#e7c16d"
             footprint={structureFootprint("farm_shop")}
+            details={{ goods: view.farm_shop.stock.filter((stack) => stack.quantity > 0).map((stack) => stack.item_id) }}
             selected={selection?.type === "farm_shop" && selection.id === view.farm_shop.id}
             buildPlacement={buildPlacement}
             movingStructure={movingStructure}
@@ -328,7 +329,10 @@ export function FarmScene({
         {view.farm_shop &&
         ((view.farm_shop.current_sale && view.farm_shop.current_sale.visible_until_ms > nowMs) ||
           (view.farm_shop.current_rejection && view.farm_shop.current_rejection.visible_until_ms > nowMs)) ? (
-          <FarmShopSaleCar shopTile={view.farm_shop.tile} />
+          <FarmShopSaleCar
+            shopTile={view.farm_shop.tile}
+            untilMs={Math.max(view.farm_shop.current_sale?.visible_until_ms ?? 0, view.farm_shop.current_rejection?.visible_until_ms ?? 0)}
+          />
         ) : null}
         <ResidentPathOverlay view={view} selection={selection} nowMs={nowMs} previewPath={previewResidentPath} />
         <FarmResidents
@@ -365,34 +369,33 @@ export function FarmScene({
   );
 }
 
-function FarmShopSaleCar({ shopTile }: { shopTile: Tile }) {
+/** A customer's car
+: it drives up, stops before the shop and drives on. */
+function FarmShopSaleCar({ shopTile, untilMs }: { shopTile: Tile; untilMs: number }) {
   const x = tileToWorld(shopTile.x + 0.5);
+  const root = useRef<THREE.Group>(null);
+  const distance = useRef(0);
+  const cameAt = useRef(Date.now());
+  useFrame(() => {
+    if (!root.current) return;
+    const now = Date.now();
+    const arriving = 1 - Math.min(1, (now - cameAt.current) / 2_200);
+    const leaving = Math.max(0, 1 - Math.max(0, untilMs - now) / 1_800);
+    const gone = -9 * arriving * arriving + 12 * leaving * leaving;
+    distance.current = gone;
+    root.current.position.x = x + gone;
+  });
   return (
-    <group position={[x, 0.12, FARM_ROAD_WORLD_Z - 0.22]} rotation={[0, 0, 0]}>
-      <mesh castShadow receiveShadow position={[0, 0.13, 0]}>
-        <boxGeometry args={[0.66, 0.22, 0.36]} />
-        <meshStandardMaterial color="#cf5d4f" roughness={0.72} metalness={0.04} />
-      </mesh>
-      <mesh castShadow position={[0.04, 0.31, 0]}>
-        <boxGeometry args={[0.34, 0.18, 0.28]} />
-        <meshStandardMaterial color="#f1d2a4" roughness={0.52} metalness={0.02} />
-      </mesh>
-      <mesh castShadow position={[0.34, 0.16, 0]}>
-        <boxGeometry args={[0.04, 0.08, 0.23]} />
-        <meshStandardMaterial color="#f7e8a8" roughness={0.42} metalness={0.05} />
-      </mesh>
-      {[-0.24, 0.24].map((wheelX) =>
-        [-0.21, 0.21].map((wheelZ) => (
-          <mesh key={`${wheelX}-${wheelZ}`} castShadow position={[wheelX, 0.05, wheelZ]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.07, 0.07, 0.06, 10]} />
-            <meshStandardMaterial color="#20312b" roughness={0.75} metalness={0} />
-          </mesh>
-        )),
-      )}
-      <Html position={[0, 0.54, 0]} center zIndexRange={[25, 0]} wrapperClass="farm-scene-marker-wrapper">
+    <>
+      <group ref={root} position={[x - 9, 0.01, ROAD_Z - 0.62]}>
+        <WithKit>
+          <Car car="car-yellow" distance={distance} />
+        </WithKit>
+      </group>
+      <Html position={[x, 0.7, ROAD_Z - 0.62]} center zIndexRange={[25, 0]} wrapperClass="farm-scene-marker-wrapper">
         <div className="farm-scene-marker" data-testid="farm-shop-sale-car" aria-label="Customer car at Farm Shop" />
       </Html>
-    </group>
+    </>
   );
 }
 
@@ -420,12 +423,9 @@ function FarmResidents({
       const presentation = residentVisualPresentation(view, resident.id, residentNowMs);
       const work = residentWork(view, resident.id);
       const status = residentTaskStatus(catalog, view, resident.id, residentNowMs);
-      const offset = residentVisualOffset(index, pose.state);
-      const position: [number, number, number] = [
-        tileToWorld(pose.tile.x) + offset[0],
-        0.16,
-        tileToWorld(pose.tile.y) + offset[1],
-      ];
+      const workAt = pose.state === "working" ? residentWorkPlace(view, resident.id) : null;
+      const [x, z] = residentStand(index, pose, workAt);
+      const position: [number, number, number] = [x, standsInField(view, x, z) ? 0.13 : 0, z];
 
       return {
         id: resident.id,
@@ -443,8 +443,13 @@ function FarmResidents({
         blocked: pose.state === "blocked",
         animationPaused: visualClockPaused,
         facing: currentResidentFacing(view, resident.id, residentNowMs),
+        workAt,
+        carried: residentCarries(view, resident.id),
+        animal: residentAnimal(view, resident.id),
       };
     });
+
+  const company = residents.map(({ position: [x, , z], state }) => ({ x, z, resting: state === "idle" }));
 
   return (
     <group>
@@ -455,6 +460,7 @@ function FarmResidents({
           onSelect={() => onSelectResident(resident.id)}
         />
       ))}
+      <CountryLife residents={company} isFree={(x, z) => isLawnFree(view, x, z)} />
     </group>
   );
 }
@@ -598,7 +604,7 @@ function StaticFarmHouse({
   };
 
   return (
-    <group position={[tileToWorld(center.x), 0.015, tileToWorld(center.y)]}>
+    <group position={[tileToWorld(center.x), 0, tileToWorld(center.y)]}>
       <FarmAsset
         kind="farm_house"
         label="Farmhouse"
@@ -607,6 +613,7 @@ function StaticFarmHouse({
           selected,
           blockedByPlacement: false,
           movingTarget: false,
+          productionStatus,
         }}
       />
       <Html position={[0, 1.1, 0]} center zIndexRange={[95, 0]} wrapperClass="farm-scene-marker-wrapper">
@@ -814,84 +821,50 @@ function FarmGround({
   onPlaceNewStructure: (tile: Tile) => void;
   onPlaceStructure: (tile: Tile) => void;
 }) {
-  const tiles = [];
-  for (let x = 0; x < FARM_GRID_SIZE; x += 1) {
-    for (let y = 0; y < FARM_GRID_SIZE; y += 1) {
-      const tile = { x, y };
-      const isOccupied = isTileOccupiedForPlacement(view, tile, movingStructure);
-      tiles.push(
-        <group
-          key={`${x}-${y}`}
-          position={[tileToWorld(x), -0.01, tileToWorld(y)]}
-        >
-          <FarmAsset
-            kind="ground_tile"
-            label=""
-            footprint={{ width: 1, height: 1 }}
-            state={{
-              selected: false,
-              blockedByPlacement: Boolean(movingStructure || buildPlacement) && isOccupied,
-              movingTarget: Boolean(movingStructure || buildPlacement) && !isOccupied,
-            }}
-          />
-          <mesh
-            position={[0, 0.07, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            onPointerDown={(event) => {
-              if (event.nativeEvent.button !== 0 || (!movingStructure && !buildPlacement)) {
-                return;
-              }
-              stop(event);
-              if (movingStructure) {
-                onPlaceStructure(tile);
-                return;
-              }
-              onPlaceNewStructure(tile);
-            }}
-            onPointerMove={() => {
-              if (movingStructure || buildPlacement) {
-                onHoverTile(tile);
-              }
-            }}
-          >
-            <planeGeometry args={[0.98, 0.98]} />
-            <meshBasicMaterial transparent opacity={RAYCAST_MATERIAL_OPACITY} depthWrite={false} />
-          </mesh>
-          {(movingStructure || buildPlacement) && !isOccupied ? (
-            <Html
-              position={[0, 0.32, 0]}
-              center
-              zIndexRange={[90, 0]}
-              wrapperClass="ground-hit-wrapper"
-            >
-              <button
-                className="ground-hit-target"
-                type="button"
-                tabIndex={-1}
-                aria-label={`Ground tile ${x},${y}`}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (movingStructure) {
-                    onPlaceStructure(tile);
-                    return;
-                  }
-                  onPlaceNewStructure(tile);
-                }}
-                onPointerMove={() => {
-                  onHoverTile(tile);
-                }}
-              />
-            </Html>
-          ) : null}
-        </group>,
-      );
-    }
-  }
+  const placing = movingStructure !== null || buildPlacement !== null;
+  // The lawn itself is one mesh (Lawn); tiles are drawn one by one only while something is being placed.
+  const tiles = placing
+    ? Array.from({ length: FARM_GRID_SIZE * FARM_GRID_SIZE }, (_, index) => {
+        const tile = { x: Math.floor(index / FARM_GRID_SIZE), y: index % FARM_GRID_SIZE };
+        const isOccupied = isTileOccupiedForPlacement(view, tile, movingStructure);
+        return (
+          <group key={`${tile.x}-${tile.y}`} position={[tileToWorld(tile.x), 0, tileToWorld(tile.y)]}>
+            <FarmAsset
+              kind="ground_tile"
+              label=""
+              footprint={{ width: 1, height: 1 }}
+              state={{ selected: false, blockedByPlacement: isOccupied, movingTarget: !isOccupied }}
+            />
+            {!isOccupied ? (
+              <Html position={[0, 0.32, 0]} center zIndexRange={[90, 0]} wrapperClass="ground-hit-wrapper">
+                <button
+                  className="ground-hit-target"
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={`Ground tile ${tile.x},${tile.y}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (movingStructure) {
+                      onPlaceStructure(tile);
+                      return;
+                    }
+                    onPlaceNewStructure(tile);
+                  }}
+                  onPointerMove={() => {
+                    onHoverTile(tile);
+                  }}
+                />
+              </Html>
+            ) : null}
+          </group>
+        );
+      })
+    : null;
   return (
     <>
       {tiles}
-      {movingStructure || buildPlacement ? (
+      {placing ? (
         <mesh
           position={[0, 0.16, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -1323,7 +1296,7 @@ function FieldMesh({
             blockedByPlacement,
             movingTarget: sweptByHarvest || sweptByPlant,
             cropItemId: plot.crop?.item_id,
-            cropReady,
+            cropStage: plot.crop ? cropStage(plot.crop, nowMs) : null,
             cropAppearance,
             cropWindPhase: plot.tile.x * 0.47 + plot.tile.y * 0.73,
             cropAnimationPaused: visualClockPaused,
@@ -1428,7 +1401,6 @@ function MachineMesh({
       label={label}
       hitLabel={label}
       tile={machine.tile}
-      color="#79955b"
       footprint={structureFootprint(machine.kind)}
       productionStatus={status}
       productionStatusLabel={productionStatusLabel(label, catalog, status)}
@@ -1451,8 +1423,8 @@ function StructureSprite({
   label,
   hitLabel,
   tile,
-  color,
   footprint,
+  details,
   productionStatus = { type: "idle" },
   productionStatusLabel,
   selected,
@@ -1468,8 +1440,8 @@ function StructureSprite({
   label: string;
   hitLabel: string;
   tile: Tile;
-  color: string;
   footprint: StructureFootprint;
+  details?: StructureDetails;
   productionStatus?: StructureProductionStatus;
   productionStatusLabel?: string | null;
   selected: boolean;
@@ -1581,7 +1553,7 @@ function StructureSprite({
   return (
     <>
       <group
-        position={[tileToWorld(center.x), 0.02, tileToWorld(center.y)]}
+        position={[tileToWorld(center.x), 0, tileToWorld(center.y)]}
         onClick={(event) => {
           if (movingStructure) {
             clearLongPress();
@@ -1661,6 +1633,7 @@ function StructureSprite({
             blockedByPlacement,
             movingTarget: isMovingTarget,
             productionStatus,
+            details,
           }}
         />
         <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -1851,15 +1824,29 @@ function worldToTile(value: number) {
   return value - BOARD_ORIGIN;
 }
 
-function residentVisualOffset(index: number, state: "idle" | "walking" | "working" | "waiting" | "blocked") {
-  if (state === "walking") {
-    return [0, 0] as const;
+/** Where a figure stands: on its way on the path, at work a step closer to it, idle a little apart from the other. */
+function residentStand(index: number, pose: ReturnType<typeof currentResidentScenePose>, workAt: [number, number] | null): [number, number] {
+  const x = tileToWorld(pose.tile.x);
+  const z = tileToWorld(pose.tile.y);
+  if (pose.state === "walking") {
+    return [x, z];
   }
-  const offsets = [
-    [-0.12, 0.1],
-    [0.12, -0.1],
-  ] as const;
-  return offsets[index] ?? ([0, 0] as const);
+  if (workAt) {
+    const distance = Math.hypot(workAt[0] - x, workAt[1] - z);
+    // In a Field Plot the Resident works from its edge, so that the plants stay in sight.
+    return distance < 0.3 ? [x + 0.12, z + 0.44] : [x + ((workAt[0] - x) / distance) * 0.18, z + ((workAt[1] - z) / distance) * 0.18];
+  }
+  return index === 0 ? [x - 0.12, z + 0.1] : [x + 0.12, z - 0.1];
+}
+
+function standsInField(view: FarmView, x: number, z: number) {
+  return view.field_plots.some((plot) => Math.abs(tileToWorld(plot.tile.x) - x) < 0.46 && Math.abs(tileToWorld(plot.tile.y) - z) < 0.46);
+}
+
+/** Whether an animal may walk there: on the Farm, and on nothing that is built or planted. */
+function isLawnFree(view: FarmView, x: number, z: number) {
+  const tile = { x: Math.round(worldToTile(x)), y: Math.round(worldToTile(z)) };
+  return tile.x >= 0 && tile.y >= 0 && tile.x < FARM_GRID_SIZE && tile.y < FARM_GRID_SIZE && !isTileOccupiedForPlacement(view, tile, null);
 }
 
 function structureHitTargetWidth(footprint: StructureFootprint) {
@@ -1878,7 +1865,7 @@ function farmhouseHitTargetHeight(footprint: StructureFootprint) {
   return Math.max(56, structureHitTargetHeight(footprint));
 }
 
-function assetKindForTarget(target: StructureSelection, label: string): Exclude<FarmAssetKind, "ground_tile" | "field_plot"> {
+function assetKindForTarget(target: StructureSelection, label: string): StructureAssetKind {
   switch (target.type) {
     case "farmhouse":
       return "farm_house";

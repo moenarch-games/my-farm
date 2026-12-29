@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { builtStructureKinds } from "@my-farm/game-model/selectors";
 import { type CatalogDocument, type FarmView } from "@my-farm/contracts";
-import { type BuildPlacementState, type BuildableKind, type StructureBuildCardState, buildKinds, buildStructureCardState, isDemoBuildKind, structureInitials } from "./buildKinds";
+import { FarmPicture } from "../../components/ResourceIcon";
+import { type BuildPlacementState, type BuildableKind, type StructureBuildCardState, buildKinds, buildStructureCardState, isDemoBuildKind } from "./buildKinds";
 
 export function BuildTray({
   catalog,
@@ -78,7 +79,7 @@ export function StructureBuildCard({
       onClick={onSelect}
     >
       <span className="structure-build-card__art" aria-hidden="true">
-        {structureInitials(state.label)}
+        <FarmPicture icon={state.kind === "field_plot" ? "tool-hoe" : `build-${state.kind}`} />
       </span>
       <span className="structure-build-card__body">
         <strong>{state.label}</strong>

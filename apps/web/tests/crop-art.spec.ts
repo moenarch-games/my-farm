@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { FARM_ICONS, ICON_COLUMNS, ICON_ROWS, iconCell } from "../src/components/farmIcons";
 
 const saveKey = "my-farm.demo.save.v1";
 const evidencePath = path.resolve("crop-evidence");
@@ -100,8 +101,6 @@ test("published asset-tooling Crops and soil are actual pinned web resources", a
   const data = await manifest.json();
   expect(data.assetToolingCommit).toBe("98e6356047733d4dbf63eb197a0ec2e3813d86f4");
   const names = Object.keys(data.files);
-  expect(names).toContain("farmhouse-toy.glb");
-  expect(names).toContain("silo-toy.glb");
   for (const crop of crops) {
     for (const stage of ["early", "mature-straw", "harvested"]) {
       expect(names).toContain(`${crop}-${stage}.glb`);
@@ -122,6 +121,18 @@ test("published asset-tooling Crops and soil are actual pinned web resources", a
     } else {
       expect(bytes.subarray(0, 8).toString("hex"), name).toBe("89504e470d0a1a0a");
     }
+  }
+});
+
+test("the pinned toy-farm kit has every picture and every Crop stage the Farm shows", async ({ request }) => {
+  const response = await request.get("/farm-kits/toy-farm/toy-farm.descriptor.json");
+  expect(response.ok()).toBe(true);
+  const { icons, pieces } = await response.json();
+  expect(icons.columns).toBe(ICON_COLUMNS);
+  expect(icons.rows).toBe(ICON_ROWS);
+  expect(icons.cells).toEqual(Object.fromEntries(FARM_ICONS.map((icon) => [icon, iconCell(icon)])));
+  for (const crop of ["soybean", "carrot", "potato", "tomato"]) {
+    for (const stage of ["early", "mature", "ready"]) expect(pieces).toHaveProperty([`crop-${crop}-${stage}`]);
   }
 });
 
@@ -160,8 +171,8 @@ for (const crop of crops) {
     await startSavedFarm(page);
     await expect(field).toHaveAttribute("data-crop-appearance", `${crop}-ready`);
     await field.click();
-    await expect(page.locator(`.resource-icon--${crop} img`).first())
-      .toHaveAttribute("src", new RegExp(`farm-art/${crop}-mature-straw\\.png$`));
+    await expect(page.locator(`.resource-icon--${crop} .resource-icon__art`).first())
+      .toHaveCSS("background-image", /farm-kits\/toy-farm\/toy-farm\.icons\.webp/);
     await screenshot(page, crop, "03-desktop-ready.png");
 
     await page.setViewportSize({ width: 390, height: 844 });
