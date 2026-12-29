@@ -13,10 +13,6 @@
       "harvested"
     ]
   },
-  "structures": {
-    "farmhouse": "toy",
-    "silo": "toy"
-  },
   "profile": "static-glb-png-v1",
   "feedbackKits": {
     "farm.harvest-pop": "subtle",

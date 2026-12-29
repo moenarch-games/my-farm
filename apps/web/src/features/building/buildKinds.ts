@@ -114,14 +114,6 @@ export function buildStructureCardState(
   };
 }
 
-export function structureInitials(label: string): string {
-  return label
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2);
-}
-
 export function buildKindLabel(kind: BuildableKind): string {
   return kind === "field_plot" ? "Field Plot" : structureLabel(kind);
 }

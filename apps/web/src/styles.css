@@ -477,7 +477,7 @@ button[aria-disabled="true"] {
   min-width: 136px;
   min-height: 72px;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 4px 7px;
   align-items: center;
@@ -498,14 +498,12 @@ button[aria-disabled="true"] {
   opacity: 0.64;
 }
 
-.decoration-card__swatch {
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(32, 49, 43, 0.24);
-  border-radius: 6px;
+.decoration-card__picture {
+  width: 40px;
+  height: 40px;
 }
 
-.decoration-card span:not(.decoration-card__swatch) {
+.decoration-card span:not(.decoration-card__picture) {
   min-width: 0;
   font-size: 13px;
   font-weight: 900;
@@ -2415,85 +2413,41 @@ h2 {
   line-height: 1;
 }
 
-.resource-icon--wheat {
-  background: #e2c85a;
-}
-.resource-icon--wheat::before,
-.resource-icon--corn::before {
-  content: none;
-}
-.resource-icon__art {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(38, 53, 47, 0.24));
-}
-
-
-.resource-icon--corn,
-.resource-icon--corn-bread {
-  background: #f0b744;
-}
-
-.resource-icon--soybean,
 .resource-icon--crop {
   background: #7bb86d;
-}
-
-.resource-icon--carrot {
-  background: #e9873a;
-}
-
-.resource-icon--potato {
-  background: #b8925a;
-}
-
-.resource-icon--tomato {
-  background: #cf4747;
-  color: #fff6e8;
 }
 
 .resource-icon--feed {
   background: #b8d27a;
 }
 
-.resource-icon--egg {
-  background: #f7f0de;
+.resource-icon--animal-product {
+  background: #f0dfbd;
 }
 
-.resource-icon--milk {
-  background: #dbeefe;
-}
-
-.resource-icon--bread,
-.resource-icon--potato-bread,
-.resource-icon--carrot-cake,
-.resource-icon--tomato-tart,
 .resource-icon--product {
   background: #c68a4a;
   color: #fff6e8;
 }
 
-.resource-icon--animal-product {
-  background: #f0dfbd;
+.resource-icon--pictured {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.resource-icon--coins {
-  background: #f2c94c;
+.resource-icon--pictured::before {
+  content: none;
 }
 
-.resource-icon--xp,
-.resource-icon--level {
-  background: #86b7df;
-}
-
-.resource-icon--silo {
-  background: #d7b178;
-}
-
-.resource-icon--barn {
-  background: #c87d64;
-  color: #fff6e8;
+/* One cell of the icon sheet that asset-tooling renders from the models of the Farm (farmIcons.ts). */
+.farm-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(38, 53, 47, 0.24));
 }
 
 .action-stack {
@@ -2649,44 +2603,11 @@ h2 {
   transform: rotate(-28deg);
 }
 
-.interaction-tool__glyph--harvest::before {
-  left: 5px;
-  top: 4px;
-  width: 14px;
-  height: 11px;
-  border-top: 3px solid #20312b;
-  border-radius: 999px 999px 0 0;
-  transform: rotate(28deg);
-}
-
-.interaction-tool__glyph--harvest::after {
-  right: 5px;
-  bottom: 4px;
-  width: 3px;
-  height: 12px;
-  border-radius: 999px;
-  background: #8a5a35;
-  transform: rotate(-32deg);
-}
-
-.interaction-tool__glyph--build::before {
-  left: 5px;
-  right: 5px;
-  bottom: 5px;
-  height: 10px;
-  border: 2px solid #20312b;
-  border-top: 0;
-  background: #d7c48a;
-}
-
-.interaction-tool__glyph--build::after {
-  left: 4px;
-  top: 5px;
-  width: 16px;
-  height: 11px;
-  border-top: 3px solid #8a5a35;
-  border-left: 3px solid #8a5a35;
-  transform: rotate(45deg);
+.interaction-tool__picture {
+  grid-row: 1 / span 2;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
 }
 
 .interaction-tools__menu {
@@ -2988,37 +2909,6 @@ h2 {
 .structure-build-card__art {
   width: 42px;
   height: 42px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(32, 49, 43, 0.28);
-  border-radius: 7px;
-  color: #20312b;
-  font-size: 14px;
-  font-weight: 900;
-}
-
-.structure-build-card--field-plot .structure-build-card__art {
-  background: #b6814f;
-}
-
-.structure-build-card--feed-mill .structure-build-card__art {
-  background: #a9bd7d;
-}
-
-.structure-build-card--chicken-coop .structure-build-card__art {
-  background: #e0ba66;
-}
-
-.structure-build-card--delivery-board .structure-build-card__art {
-  background: #d7c48a;
-}
-
-.structure-build-card--cow-pasture .structure-build-card__art {
-  background: #c89672;
-}
-
-.structure-build-card--tool-shed .structure-build-card__art {
-  background: #9db8b1;
 }
 
 .structure-build-card__body {

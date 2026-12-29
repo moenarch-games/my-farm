@@ -25,7 +25,12 @@ import { ovenProductionStatus, productionStatusLabel } from "@my-farm/game-model
 import { recipeName } from "@my-farm/game-model/selectors";
 import { isResidentInsideHouse, residentVisualPresentation } from "@my-farm/game-model/residentTasks";
 import type { CatalogDocument, FarmCommand, FarmView } from "@my-farm/contracts";
-import { ResidentModel } from "./farmScene/residents";
+import { ResidentPerson } from "./farmScene/residents";
+import { usePrefersReducedMotion } from "./farmScene/usePrefersReducedMotion";
+import { farmIcon } from "./farmIcons";
+import { WithKit } from "./farmKit/Piece";
+import { Door, Furniture, furnitureTurn, Oven, RoomSpace, ROOM_TILE } from "./houseRoom";
+import { FarmPicture } from "./ResourceIcon";
 
 export type HouseRoomId = "living_room" | "kitchen" | "bedroom";
 export type HouseInteriorMode = "overview" | "room";
@@ -33,9 +38,6 @@ export type HouseInteriorMode = "overview" | "room";
 type HouseRoomStyle = {
   id: HouseRoomId;
   label: string;
-  floor: string;
-  wall: string;
-  accent: string;
 };
 
 type Props = {
@@ -63,42 +65,23 @@ type Props = {
 type CommandResult = { accepted: boolean; error: string | null };
 
 const decorationEditingUnlockLevel = 5;
-const tileSize = 0.64;
+const tileSize = ROOM_TILE;
 const kitchenOvenTile: RoomTile = { x: 3, y: 0 };
 const kitchenOvenFootprint = { width: 2, height: 1 };
-const decorationColors: Record<string, string> = {
-  bed: "#ead9cf",
-  table: "#d7c48a",
-  chair: "#9b6a43",
-  sofa: "#4f8f62",
-  rug: "#c89672",
-  plant: "#5f8f62",
-  cabinet: "#8a6742",
-  lamp: "#f0cb6b",
-  kitchen_counter: "#f2ead7",
-};
-
+/** People indoors, where a tile is a good stride: about 1.05 tall. */
+const residentScale = 0.66;
 export const houseRooms: HouseRoomStyle[] = [
   {
     id: "living_room",
     label: "Living Room",
-    floor: "#d8b06a",
-    wall: "#f1dfb6",
-    accent: "#4f8f62",
   },
   {
     id: "kitchen",
     label: "Kitchen",
-    floor: "#c8d0c4",
-    wall: "#f6ead0",
-    accent: "#5f8aa6",
   },
   {
     id: "bedroom",
     label: "Bedroom",
-    floor: "#bca3be",
-    wall: "#ead9cf",
-    accent: "#936f9f",
   },
 ];
 
@@ -220,15 +203,16 @@ export function HouseInteriorScene({
         orthographic
         camera={{ position: cameraFrame.position, zoom: cameraFrame.zoom, near: 0.1, far: 100 }}
         shadows
+        flat
         dpr={[1, 2]}
       >
-        <color attach="background" args={["#8fc9c5"]} />
-        <hemisphereLight args={["#fff6df", "#52665c", 1.4]} />
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[5, 8, 5]} intensity={2.1} castShadow />
+        <color attach="background" args={["#a9d8dd"]} />
+        <hemisphereLight args={["#fffaf0", "#c9b79a", 1.9]} />
+        <directionalLight position={[4, 8, 5]} color="#fff1d8" intensity={2} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} shadow-bias={-0.0008} shadow-normalBias={0.02} />
         <HouseCameraController frame={cameraFrame} onReady={setCameraApi} />
         {mode === "overview" ? (
           <HouseOverviewSet
+            view={view}
             upperFloorVisible={upperFloorVisible}
             onSelectRoom={onSelectRoom}
             onBackToFarm={onBackToFarm}
@@ -551,83 +535,74 @@ function FamilyTreeResidentEditor({
 }
 
 function HouseOverviewSet({
+  view,
   upperFloorVisible,
   onSelectRoom,
   onBackToFarm,
 }: {
+  view: FarmView;
   upperFloorVisible: boolean;
   onSelectRoom: (room: HouseRoomId) => void;
   onBackToFarm: () => void;
 }) {
+  const roomOf = (id: HouseRoomId) => view.house_interior.rooms.find((entry) => entry.id === id);
   return (
     <group>
       <mesh receiveShadow position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[8.2, 6.4]} />
-        <meshStandardMaterial color="#6d8b72" roughness={1} />
+        <circleGeometry args={[5.2, 48]} />
+        <meshStandardMaterial color="#93cf63" roughness={1} />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.04, -0.35]}>
-        <boxGeometry args={[6.4, 0.16, 4.7]} />
-        <meshStandardMaterial color="#d8cfb3" roughness={0.88} />
+      {/* The house opened like a doll's: living room and kitchen in front, the bedroom above and behind them. */}
+      <mesh castShadow receiveShadow position={[0, 0.02, 0.62]}>
+        <boxGeometry args={[6.1, 0.12, 2.5]} />
+        <meshStandardMaterial color="#c9bfae" roughness={0.9} />
       </mesh>
-      <OverviewRoomBlock position={[-1.62, 0.16, -0.95]} size={[2.75, 0.24, 2.25]} color="#d8b06a" wall="#f1dfb6" />
-      <OverviewRoomBlock position={[1.46, 0.16, -0.95]} size={[2.75, 0.24, 2.25]} color="#c8d0c4" wall="#f6ead0" />
-      <StairRun />
-      <mesh castShadow receiveShadow position={[-0.62, 1.12, 1.48]}>
-        <boxGeometry args={[1.34, 0.16, 0.9]} />
-        <meshStandardMaterial color="#d8cfb3" roughness={0.88} />
-      </mesh>
+      <group position={[-1.44, 0.1, 0.62]} scale={overviewScale}>
+        <FurnishedRoom room={roomOf("living_room")} view={view} />
+      </group>
+      <group position={[1.44, 0.1, 0.62]} scale={overviewScale}>
+        <FurnishedRoom room={roomOf("kitchen")} view={view} />
+      </group>
       {upperFloorVisible ? (
         <>
-          <mesh castShadow receiveShadow position={[0.72, 1.12, 1.28]}>
-            <boxGeometry args={[4.72, 0.18, 1.82]} />
-            <meshStandardMaterial color="#d8cfb3" roughness={0.88} />
+          <mesh castShadow receiveShadow position={[0, 0.53, -1.62]}>
+            <boxGeometry args={[3, 1.02, 2.1]} />
+            <meshStandardMaterial color="#d8332a" roughness={0.85} />
           </mesh>
-          <Html position={[0.72, 1.36, 1.28]} center wrapperClass="farm-scene-marker-wrapper">
+          <mesh castShadow receiveShadow position={[0, 1.06, -1.62]}>
+            <boxGeometry args={[3.12, 0.08, 2.24]} />
+            <meshStandardMaterial color="#f8f3e7" roughness={0.9} />
+          </mesh>
+          <group position={[0, 1.12, -1.62]} scale={overviewScale}>
+            <FurnishedRoom room={roomOf("bedroom")} view={view} />
+          </group>
+          <Html position={[0, 1.3, -1.6]} center wrapperClass="farm-scene-marker-wrapper">
             <div
               className="farm-scene-marker"
               data-testid="house-overview-second-floor"
               aria-label="House Overview second floor"
             />
           </Html>
-          <OverviewRoomBlock position={[0.72, 1.26, 1.28]} size={[4.38, 0.24, 1.48]} color="#bca3be" wall="#ead9cf" />
         </>
       ) : null}
-      <mesh castShadow receiveShadow position={[0, 0.96, -2.72]}>
-        <boxGeometry args={[6.4, 1.55, 0.18]} />
-        <meshStandardMaterial color="#eadfcb" roughness={0.9} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[-3.3, 0.62, -0.35]}>
-        <boxGeometry args={[0.18, 1.24, 4.72]} />
-        <meshStandardMaterial color="#eadfcb" roughness={0.9} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[3.3, 0.62, -0.35]}>
-        <boxGeometry args={[0.18, 1.24, 4.72]} />
-        <meshStandardMaterial color="#eadfcb" roughness={0.9} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.62, 2.05]}>
-        <boxGeometry args={[6.4, 1.24, 0.18]} />
-        <meshStandardMaterial color="#b98762" roughness={0.9} />
-      </mesh>
       <HouseDoor
         label="Living Room"
         ariaLabel="Enter Living Room"
         testId="house-door-living-room"
-        position={[-1.62, 0.48, 0.28]}
+        position={[-1.44, 0.08, 1.74]}
         rotation={[0, 0, 0]}
-        labelOffset={[-0.42, 0.74, 0.1]}
+        labelOffset={[-0.2, 1.2, 0.1]}
         labelScreenOffset={[-108, 18]}
-        color="#7d5a3e"
         onActivate={() => onSelectRoom("living_room")}
       />
       <HouseDoor
         label="Kitchen"
         ariaLabel="Enter Kitchen"
         testId="house-door-kitchen"
-        position={[1.46, 0.48, 0.28]}
+        position={[1.44, 0.08, 1.74]}
         rotation={[0, 0, 0]}
-        labelOffset={[0.36, 0.74, 0.1]}
+        labelOffset={[0.2, 1.2, 0.1]}
         labelScreenOffset={[98, 18]}
-        color="#516979"
         onActivate={() => onSelectRoom("kitchen")}
       />
       {upperFloorVisible ? (
@@ -636,14 +611,13 @@ function HouseOverviewSet({
             label="Bedroom"
             ariaLabel="Enter Bedroom"
             testId="house-door-bedroom"
-            position={[0.72, 1.72, 2.08]}
+            position={[0, 1.1, -0.56]}
             rotation={[0, 0, 0]}
-            labelOffset={[0.18, 0.86, 0.1]}
+            labelOffset={[0.1, 1.3, 0.1]}
             labelScreenOffset={[0, -58]}
-            color="#795f86"
             onActivate={() => onSelectRoom("bedroom")}
           />
-          <Html position={[0.72, 2.08, 1.45]} center wrapperClass="farm-scene-marker-wrapper">
+          <Html position={[0, 1.9, -1.6]} center wrapperClass="farm-scene-marker-wrapper">
             <div
               className="farm-scene-marker"
               data-testid="house-overview-bedroom-upstairs"
@@ -656,11 +630,10 @@ function HouseOverviewSet({
         label="Front Door"
         ariaLabel="Exit Farmhouse to Farm"
         testId="house-door-front"
-        position={[0, 0.48, 2.18]}
+        position={[0, 0.02, 2.0]}
         rotation={[0, 0, 0]}
-        labelOffset={[0, 0.78, 0.1]}
+        labelOffset={[0, 0.6, 0.1]}
         labelScreenOffset={[0, 64]}
-        color="#7c5638"
         onActivate={onBackToFarm}
       />
       <Html position={[0, 1.25, 0]} center wrapperClass="farm-scene-marker-wrapper">
@@ -670,51 +643,48 @@ function HouseOverviewSet({
   );
 }
 
-function StairRun() {
+/** A room of 8 by 6 tiles, small enough for two to stand side by side in the overview. */
+const overviewScale = 0.54;
+
+function FurnishedRoom({ room, view }: { room: HouseInteriorRoom | undefined; view: FarmView }) {
+  if (!room) return null;
   return (
-    <group position={[-2.35, 0.2, 0.6]} rotation={[0, -0.1, 0]}>
-      {Array.from({ length: 8 }, (_, index) => (
-        <mesh
-          key={index}
-          castShadow
-          receiveShadow
-          position={[index * 0.24, index * 0.13, index * 0.14]}
-        >
-          <boxGeometry args={[0.78, 0.12, 0.34]} />
-          <meshStandardMaterial color="#b98762" roughness={0.82} />
-        </mesh>
-      ))}
+    <group>
+      <RoomSpace room={room} />
+      <WithKit>
+        {room.decoration_placements.map((placement) => {
+          const size = furnitureSizes[placement.decoration_id];
+          if (!size) return null;
+          return (
+            <group
+              key={placement.id}
+              position={[(placement.tile.x + size[0] / 2 - room.width / 2) * tileSize, 0, (placement.tile.y + size[1] / 2 - room.height / 2) * tileSize]}
+            >
+              <Furniture id={placement.decoration_id} turn={furnitureTurn(room, placement.decoration_id, placement.tile)} />
+            </group>
+          );
+        })}
+      </WithKit>
+      {room.id === "kitchen" ? (
+        <group position={ovenPlace(room)}>
+          <Oven owned={view.owned_farmhouse_upgrades.includes("oven")} baking={false} ready={null} />
+        </group>
+      ) : null}
     </group>
   );
 }
 
-function OverviewRoomBlock({
-  position,
-  size,
-  color,
-  wall,
-}: {
-  position: [number, number, number];
-  size: [number, number, number];
-  color: string;
-  wall: string;
-}) {
-  return (
-    <group position={position}>
-      <mesh receiveShadow position={[0, 0, 0]}>
-        <boxGeometry args={size} />
-        <meshStandardMaterial color={color} roughness={0.86} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.42, -size[2] / 2]}>
-        <boxGeometry args={[size[0], 0.72, 0.12]} />
-        <meshStandardMaterial color={wall} roughness={0.9} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[-size[0] / 2, 0.32, 0]}>
-        <boxGeometry args={[0.12, 0.64, size[2]]} />
-        <meshStandardMaterial color={wall} roughness={0.9} />
-      </mesh>
-    </group>
-  );
+/** Tiles a piece of furniture takes, for the overview, which has no catalog at hand. */
+const furnitureSizes: Record<string, readonly [number, number]> = {
+  bed: [3, 2], table: [2, 2], chair: [1, 1], sofa: [3, 1], rug: [3, 2], plant: [1, 1], cabinet: [2, 1], lamp: [1, 1], kitchen_counter: [3, 1],
+};
+
+function ovenPlace(room: HouseInteriorRoom): [number, number, number] {
+  return [
+    (kitchenOvenTile.x + kitchenOvenFootprint.width / 2 - room.width / 2) * tileSize,
+    0,
+    (kitchenOvenTile.y + kitchenOvenFootprint.height / 2 - room.height / 2) * tileSize,
+  ];
 }
 
 function HouseDoor({
@@ -723,9 +693,8 @@ function HouseDoor({
   testId,
   position,
   rotation,
-  labelOffset = [0, 0.75, 0.1],
+  labelOffset = [0, 1.22, 0.1],
   labelScreenOffset = [0, 0],
-  color,
   onActivate,
 }: {
   label: string;
@@ -735,15 +704,14 @@ function HouseDoor({
   rotation: [number, number, number];
   labelOffset?: [number, number, number];
   labelScreenOffset?: [number, number];
-  color: string;
   onActivate: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
   return (
     <group position={position} rotation={rotation}>
+      <Door hovered={hovered} />
       <mesh
-        castShadow
-        receiveShadow
+        position={[0, 0.52, 0]}
         onPointerEnter={(event) => {
           event.stopPropagation();
           setHovered(true);
@@ -754,12 +722,8 @@ function HouseDoor({
           onActivate();
         }}
       >
-        <boxGeometry args={[0.62, 0.86, 0.12]} />
-        <meshStandardMaterial color={hovered ? "#fff7d0" : color} roughness={0.68} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0.2, 0.02, 0.07]}>
-        <sphereGeometry args={[0.035, 12, 12]} />
-        <meshStandardMaterial color="#f0cb6b" roughness={0.42} />
+        <boxGeometry args={[0.76, 1.08, 0.24]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <Html position={labelOffset} center wrapperClass="house-door-label-wrapper">
         <button
@@ -818,20 +782,19 @@ function RoomSet({
   return (
     <group>
       <mesh receiveShadow position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[7.2, 7.2]} />
-        <meshStandardMaterial color="#6d8b72" roughness={1} />
+        <circleGeometry args={[4.4, 48]} />
+        <meshStandardMaterial color="#93cf63" roughness={1} />
       </mesh>
-      <RoomShell room={room} roomStyle={roomStyle} gridEnabled={gridEnabled} />
+      <RoomShell room={room} gridEnabled={gridEnabled} />
       <HouseDoor
         label="Door"
         ariaLabel={`Exit ${roomStyle.label} to House Overview`}
         testId={`house-door-exit-${room.id}`}
-        position={[0, 0.46, floorHeight / 2 + 0.22]}
+        position={[0, 0, floorHeight / 2 + 0.2]}
         rotation={[0, 0, 0]}
-        color="#7c5638"
         onActivate={onExitRoomToOverview}
       />
-      {room.id === "kitchen" ? <OvenWorkstationObject room={room} owned={view.owned_farmhouse_upgrades.includes("oven")} /> : null}
+      {room.id === "kitchen" ? <OvenWorkstationObject catalog={catalog} view={view} nowMs={nowMs} room={room} /> : null}
       {room.id === "kitchen" ? <InteriorOvenResidents view={view} nowMs={nowMs} room={room} /> : null}
       <RoomFloorTileTargets
         room={room}
@@ -882,21 +845,16 @@ function RoomSet({
 
 function RoomShell({
   room,
-  roomStyle,
   gridEnabled,
 }: {
   room: HouseInteriorRoom;
-  roomStyle: HouseRoomStyle;
   gridEnabled: boolean;
 }) {
   const floorWidth = room.width * tileSize;
   const floorHeight = room.height * tileSize;
   return (
     <group>
-      <mesh receiveShadow position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[floorWidth, floorHeight]} />
-        <meshStandardMaterial color={roomStyle.floor} roughness={0.86} />
-      </mesh>
+      <RoomSpace room={room} />
       {gridEnabled
         ? Array.from({ length: room.width + 1 }, (_, index) => index).map((index) => (
             <mesh
@@ -921,49 +879,24 @@ function RoomShell({
             </mesh>
           ))
         : null}
-      <mesh castShadow receiveShadow position={[0, 0.9, -floorHeight / 2 - 0.14]}>
-        <boxGeometry args={[floorWidth + 0.28, 1.8, 0.22]} />
-        <meshStandardMaterial color={roomStyle.wall} roughness={0.92} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[-floorWidth / 2 - 0.14, 0.9, 0]}>
-        <boxGeometry args={[0.22, 1.8, floorHeight + 0.28]} />
-        <meshStandardMaterial color={roomStyle.wall} roughness={0.92} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.12, floorHeight / 2 + 0.16]}>
-        <boxGeometry args={[floorWidth + 0.28, 0.24, 0.24]} />
+      <mesh castShadow receiveShadow position={[0, 0.02, floorHeight / 2 + 0.12]}>
+        <boxGeometry args={[floorWidth + 0.44, 0.1, 0.24]} />
         <meshStandardMaterial color="#8a6742" roughness={0.82} />
       </mesh>
-      <mesh castShadow receiveShadow position={[floorWidth / 2 + 0.16, 0.12, 0]}>
-        <boxGeometry args={[0.24, 0.24, floorHeight + 0.28]} />
+      <mesh castShadow receiveShadow position={[floorWidth / 2 + 0.11, 0.02, 0]}>
+        <boxGeometry args={[0.22, 0.1, floorHeight]} />
         <meshStandardMaterial color="#8a6742" roughness={0.82} />
       </mesh>
     </group>
   );
 }
 
-function OvenWorkstationObject({
-  room,
-  owned,
-}: {
-  room: HouseInteriorRoom;
-  owned: boolean;
-}) {
-  const x = (kitchenOvenTile.x + kitchenOvenFootprint.width / 2 - room.width / 2) * tileSize;
-  const z = (kitchenOvenTile.y + kitchenOvenFootprint.height / 2 - room.height / 2) * tileSize;
+function OvenWorkstationObject({ catalog, view, nowMs, room }: { catalog: CatalogDocument; view: FarmView; nowMs: number; room: HouseInteriorRoom }) {
+  const owned = view.owned_farmhouse_upgrades.includes("oven");
+  const status = ovenProductionStatus(catalog, view, nowMs);
   return (
-    <group position={[x, 0.16, z]}>
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[kitchenOvenFootprint.width * tileSize - 0.08, 0.32, kitchenOvenFootprint.height * tileSize - 0.08]} />
-        <meshStandardMaterial color={owned ? "#536a5e" : "#9aa39b"} roughness={0.76} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.28, -0.08]}>
-        <boxGeometry args={[0.58, 0.3, 0.12]} />
-        <meshStandardMaterial color={owned ? "#2f3d38" : "#747d76"} roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.36, 0.22]}>
-        <boxGeometry args={[0.42, 0.035, 0.08]} />
-        <meshStandardMaterial color={owned ? "#f0cb6b" : "#d3d0c2"} emissive={owned ? "#8f6121" : "#000000"} emissiveIntensity={owned ? 0.22 : 0} />
-      </mesh>
+    <group position={ovenPlace(room)}>
+      <Oven owned={owned} baking={status.type === "producing" || status.type === "pending"} ready={status.type === "ready" ? status.outputItemId : null} />
       <Html position={[0, 0.68, 0]} center wrapperClass="farm-scene-marker-wrapper">
         <div
           className="farm-scene-marker"
@@ -975,7 +908,9 @@ function OvenWorkstationObject({
   );
 }
 
+
 function InteriorOvenResidents({ view, nowMs, room }: { view: FarmView; nowMs: number; room: HouseInteriorRoom }) {
+  const reducedMotion = usePrefersReducedMotion();
   const residentsAtOven = view.residents.filter((resident) =>
     isResidentInsideHouse(view, resident.id, nowMs),
   );
@@ -991,16 +926,18 @@ function InteriorOvenResidents({ view, nowMs, room }: { view: FarmView; nowMs: n
         return (
           <group
             key={resident.id}
-            position={[baseX + (index - (residentsAtOven.length - 1) / 2) * 0.34, 0.1, baseZ]}
+            position={[baseX + (index - (residentsAtOven.length - 1) / 2) * 0.6, 0, baseZ]}
           >
-            <ResidentModel
-              variant={resident.id === "man" ? "man" : "woman"}
-              activity={presentation.activity}
-              prop={presentation.prop}
-              heldTool={presentation.heldTool}
-              motion={presentation.motion}
-              compact
-            />
+            <group rotation={[0, Math.PI, 0]}>
+              <WithKit>
+                <ResidentPerson
+                  variant={resident.id === "man" ? "man" : "woman"}
+                  order={{ ...presentation, carried: null, animal: null }}
+                  scale={residentScale}
+                  still={reducedMotion}
+                />
+              </WithKit>
+            </group>
             <Html position={[0, 0.52, 0]} center wrapperClass="farm-scene-marker-wrapper">
               <div
                 className="farm-scene-marker"
@@ -1143,28 +1080,23 @@ function DecorationObject({
   const height = decoration.footprint.height * tileSize;
   const x = (tile.x + decoration.footprint.width / 2 - room.width / 2) * tileSize;
   const z = (tile.y + decoration.footprint.height / 2 - room.height / 2) * tileSize;
-  const color = invalid ? "#b8463d" : decorationColors[decoration.id] ?? "#d7c48a";
+  const preview = opacity < 1;
   return (
-    <group position={[x, 0.12, z]}>
-      <mesh
-        castShadow
-        receiveShadow
-        onClick={
-          onActivate
-            ? (event) => {
-                event.stopPropagation();
-                onActivate();
-              }
-            : undefined
+    <group position={[x, 0, z]}>
+      <WithKit
+        fallback={
+          <mesh castShadow receiveShadow position={[0, 0.12, 0]}>
+            <boxGeometry args={[Math.max(0.18, width - 0.08), 0.24, Math.max(0.18, height - 0.08)]} />
+            <meshStandardMaterial color={invalid ? "#b8463d" : "#d7c48a"} roughness={0.78} transparent opacity={opacity} />
+          </mesh>
         }
       >
-        <boxGeometry args={[Math.max(0.18, width - 0.08), 0.24, Math.max(0.18, height - 0.08)]} />
-        <meshStandardMaterial color={color} roughness={0.78} transparent opacity={opacity} />
-      </mesh>
+        <Furniture id={decoration.id} turn={furnitureTurn(room, decoration.id, tile)} preview={preview} invalid={invalid} onActivate={onActivate} />
+      </WithKit>
       {selected ? (
-        <mesh position={[0, 0.135, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[Math.max(0.24, width), Math.max(0.24, height)]} />
-          <meshBasicMaterial color="#fff7d0" transparent opacity={0.28} depthWrite={false} />
+          <meshBasicMaterial color="#fff7d0" transparent opacity={0.6} depthWrite={false} />
         </mesh>
       ) : null}
       {ariaLabel && onActivate ? (
@@ -1320,7 +1252,7 @@ function DecorationCatalogTray({
             aria-pressed={decoration.id === selectedDecorationId}
             onClick={() => onSelectDecoration(decoration.id)}
           >
-            <span className="decoration-card__swatch" style={{ background: decorationColors[decoration.id] }} />
+            <DecorationPicture id={decoration.id} />
             <span>{decoration.name}</span>
             <small>
               {decoration.footprint.width}x{decoration.footprint.height}
@@ -1330,6 +1262,11 @@ function DecorationCatalogTray({
       </nav>
     </section>
   );
+}
+
+function DecorationPicture({ id }: { id: string }) {
+  const icon = farmIcon(`home-${id}`);
+  return icon ? <FarmPicture icon={icon} className="decoration-card__picture" /> : <span className="decoration-card__picture" />;
 }
 
 function RoomTileCoordinateControls({

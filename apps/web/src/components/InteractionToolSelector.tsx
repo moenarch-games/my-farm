@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CatalogDocument, FarmView, SweepHarvestMode } from "@my-farm/contracts";
 import { itemName } from "@my-farm/game-model/selectors";
-import { ResourceIcon } from "./ResourceIcon";
+import { FarmPicture, ResourceIcon } from "./ResourceIcon";
 
 export type ActiveFieldTool =
   | { type: "default" }
@@ -143,7 +143,7 @@ export function InteractionToolSelector({
             onHarvest();
           }}
         >
-          <span className="interaction-tool__glyph interaction-tool__glyph--harvest" aria-hidden="true" />
+          <FarmPicture icon="tool-sickle" className="interaction-tool__picture" />
           <span>Harvest</span>
           <strong>{harvestModeLabel}</strong>
         </button>
@@ -162,7 +162,7 @@ export function InteractionToolSelector({
             onBuild();
           }}
         >
-          <span className="interaction-tool__glyph interaction-tool__glyph--build" aria-hidden="true" />
+          <FarmPicture icon="build-barn" className="interaction-tool__picture" />
           <span>Build</span>
         </button>
       </div>

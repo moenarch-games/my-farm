@@ -17,7 +17,8 @@ export function cropAppearanceForCrop(crop: FieldPlot["crop"], nowMs: number): C
   return { crop: crop.item_id, stage: cropStage(crop, nowMs) };
 }
 
-function cropStage(crop: NonNullable<FieldPlot["crop"]>, nowMs: number): CropStage {
+/** How far a planted Crop has grown, for every Crop. */
+export function cropStage(crop: NonNullable<FieldPlot["crop"]>, nowMs: number): CropStage {
   if (nowMs >= crop.ready_at_ms) {
     return "ready";
   }

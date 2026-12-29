@@ -18,21 +18,21 @@ Open `http://127.0.0.1:5176` on this machine, or `http://castle:5176` from anoth
 
 The server listens on `http://0.0.0.0:8081` by default so it is reachable over the local network at `http://castle:8081`. Set `MY_FARM_HOST=127.0.0.1` to restrict it to this machine. It stores `my-farm.sqlite` in the project directory unless `MY_FARM_DATABASE_URL` is set.
 
-## First generated Wheat artwork
+## Artwork
 
-The web Field Plot now consumes offline-generated Wheat and tilled-soil outputs from
-`asset-tooling`, pinned in `scripts/farm-art-source.json`. For a fresh local
-checkout, generate and verify the asset bundle **before** starting the app:
+The web Farm is drawn with models from [`asset-tooling`](https://github.com/moritzbrantner/asset-tooling). It comes in two ways, both checked by hash before the web build:
 
-```sh
-bun run build:art
-bun run verify:art
-```
+- **Kits** are downloaded. `scripts/pins/*.pin.json` name a version of a release and the files the app loads; `node scripts/stage-farm-kits.mjs` puts them into `apps/web/public/farm-kits`. `bun run dev:web` and the builds do this by themselves, and Renovate raises the pins.
+  - [`toy-farm`](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/toy-farm.md): buildings, machines, animals, crops, goods, furniture, trees, cars and the icon sheet.
+  - [`toy-people`](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/toy-people.md): Farm Residents with their movements and tools.
+- **Wheat, Corn, the soil and the harvest effects** are built from the commit in `scripts/farm-art-source.json`. For a fresh checkout do this once **before** starting the app:
 
-The source producer runs once during asset building, not during gameplay or ordinary
-web startup. The exported assets are verified by hash before the web build and
-distributed as static files with the Pages demo. Gameplay timestamps continue to
-control appearance and harvesting. See `docs/wheat-visual-proof.md`.
+  ```sh
+  bun run build:art
+  bun run verify:art
+  ```
+
+`apps/web/src/components/farmKit` loads and moves the kits, `farmScene` says what the Farm's state looks like with them. The models only show the Farm: timestamps, tasks and storage decide everything, and without the kits the Farm stays playable on plain shapes.
 
 ## Expo Mobile Client
 
@@ -112,4 +112,4 @@ discovery; executing both suites supplies the behavioral evidence.
 - Single local farm.
 - No real-money purchases.
 - No premium currency.
-- Original terminology; Wheat and Field Plot soil use generated web artwork while the other art families still use placeholders.
+- Original terminology; the web Farm uses `asset-tooling`'s own models, the mobile Farm still draws plain shapes.
