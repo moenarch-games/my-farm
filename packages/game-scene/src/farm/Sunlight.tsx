@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { simplifyGraphics, useSimpleGraphics } from "../../app/graphics";
+import { simplifyGraphics, useSimpleGraphics } from "../graphics";
 
 const SLOW_PICTURE = 1 / 22;
 const SLOW_PICTURES = 120;

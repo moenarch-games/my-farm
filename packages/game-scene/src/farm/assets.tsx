@@ -1,15 +1,15 @@
-import { Billboard, Text, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useRef, type JSX } from "react";
+import { Suspense, use, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { CropAppearance, CropStage } from "@my-farm/game-model";
 import type { StructureFootprint } from "@my-farm/game-model/selectors";
 import type { StructureProductionStatus } from "@my-farm/game-model/structureStatus";
-import { Piece, WithKit } from "../farmKit/Piece";
+import { Billboard } from "../kit/Billboard";
+import { Piece, WithKit } from "../kit/Piece";
 import { cropWindRotation } from "./cropPresentation";
 import { CropPlants } from "./CropPlants";
 import { StructureModel, structureTop, type StructureAssetKind, type StructureDetails } from "./structures";
-import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { farmPlatform, usePrefersReducedMotion } from "../platform";
 
 export type { StructureAssetKind, StructureDetails } from "./structures";
 export type FarmAssetKind = "ground_tile" | "field_plot" | StructureAssetKind;
@@ -64,8 +64,6 @@ function PlacementTile({ state }: { state: FarmAssetState }) {
   );
 }
 
-const farmArt = (name: string) => `${import.meta.env.BASE_URL}farm-art/${name}`;
-
 function FieldPlotAsset({ state }: { state: FarmAssetState }) {
   const bedColor = state.blockedByPlacement
     ? blockedColor
@@ -101,28 +99,29 @@ function FieldPlotAsset({ state }: { state: FarmAssetState }) {
   );
 }
 
-// These texture outputs are built offline by asset-tooling and distributed with the web app.
-function TilledSoil() {
-  const [color, normal, roughness] = useTexture([
-    farmArt("soil-tilled-shallow-color.png"),
-    farmArt("soil-tilled-shallow-normal.png"),
-    farmArt("soil-tilled-shallow-roughness.png"),
-  ]);
-  useEffect(() => {
-    color.colorSpace = THREE.SRGBColorSpace;
-    for (const texture of [color, normal, roughness]) {
+// Pictures of tilled earth that asset-tooling made; the apps bring them along.
+let soil: Promise<THREE.Texture[]> | null = null;
+const loadSoil = () =>
+  (soil ??= Promise.all(
+    (["color", "normal", "roughness"] as const).map(async (channel) => {
+      const texture = await farmPlatform().picture(`farm-art/soil-tilled-shallow-${channel}.png`);
+      if (channel === "color") texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
-      texture.needsUpdate = true;
-    }
-  }, [color, normal, roughness]);
+      return texture;
+    }),
+  ));
+const flatter = new THREE.Vector2(1, -1);
+
+function TilledSoil() {
+  const [color, normal, roughness] = use(loadSoil());
   return (
     <mesh receiveShadow position={[0, 0.112, 0]}>
       <boxGeometry args={[0.8, 0.035, 0.8]} />
       <meshStandardMaterial
         map={color}
         normalMap={normal}
-        normalScale={new THREE.Vector2(1, -1)}
+        normalScale={flatter}
         roughnessMap={roughness}
         roughness={1}
         metalness={0}
@@ -188,19 +187,11 @@ function StructureLabel({
   footprint: StructureFootprint;
   y: number;
 }) {
+  const { Label } = farmPlatform();
+  if (!Label) return null;
   return (
     <Billboard position={[0, y, 0]}>
-      <Text
-        color="#20312b"
-        anchorX="center"
-        anchorY="middle"
-        fontSize={0.18}
-        maxWidth={Math.max(1.2, footprint.width * 0.72)}
-        outlineColor="#fff7d0"
-        outlineWidth={0.025}
-      >
-        {label}
-      </Text>
+      <Label text={label} maxWidth={Math.max(1.2, footprint.width * 0.72)} />
     </Billboard>
   );
 }

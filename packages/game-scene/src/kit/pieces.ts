@@ -1,13 +1,13 @@
 import {
   BufferGeometry,
   Float32BufferAttribute,
+  Matrix4,
   MeshLambertMaterial,
   Vector3,
   type Mesh,
   type Object3D,
 } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { farmPlatform, type FarmFile } from "../platform";
 
 // asset-tooling's `toy-farm` kit: every building, crop, good, tree and piece of furniture is a node
 // of one of two files, on one untextured material whose colour lies in the vertices. The files are
@@ -50,23 +50,19 @@ export type PieceKit = {
   facts(name: string): PieceFacts;
 };
 
-export const farmKitUrl = (release: string, file: string) =>
-  `${import.meta.env.BASE_URL}farm-kits/${release}/${file}`;
+export const kitFile = (release: string, file: string): FarmFile => `farm-kits/${release}/${file}`;
 
 /** Every piece and every animal is drawn with this one. */
 export const farmMaterial = new MeshLambertMaterial({ vertexColors: true });
 
-export const kitLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+export const kitJson = <T>(release: string, file: string) => farmPlatform().json<T>(kitFile(release, file));
 
-export async function kitJson<T>(release: string, file: string): Promise<T> {
-  const response = await fetch(farmKitUrl(release, file));
-  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-  return (await response.json()) as T;
-}
+const unmoved = new Matrix4();
 
-/** A geometry in metres; the files pack positions into small numbers under a node's matrix. */
-export function inMetres(mesh: Mesh, keep: readonly string[] = []): BufferGeometry {
+/** A geometry in metres. The web's files pack positions into small numbers under a node's matrix; the phone's are plain. */
+function inMetres(mesh: Mesh): BufferGeometry {
   const { geometry: packed, matrixWorld } = mesh;
+  if (matrixWorld.equals(unmoved)) return packed;
   const geometry = new BufferGeometry();
   geometry.setIndex(packed.index);
   const place = packed.getAttribute("position");
@@ -84,7 +80,6 @@ export function inMetres(mesh: Mesh, keep: readonly string[] = []): BufferGeomet
   geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
   geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colours, 3));
-  for (const name of keep) geometry.setAttribute(name, packed.getAttribute(name));
   return geometry;
 }
 
@@ -93,7 +88,7 @@ const facts = () => (descriptor ??= kitJson<Descriptor>("toy-farm", "toy-farm.de
 
 async function loadPieces(file: string): Promise<PieceKit> {
   const [model, { pieces }] = await Promise.all([
-    kitLoader().loadAsync(farmKitUrl("toy-farm", file)),
+    farmPlatform().model(kitFile("toy-farm", file)),
     facts(),
   ]);
   model.scene.updateMatrixWorld(true);

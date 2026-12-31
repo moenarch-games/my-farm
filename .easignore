@@ -1,0 +1,15 @@
+# What `eas build` leaves behind. It replaces .gitignore there, so that the artwork staged by
+# scripts/stage-mobile-art.mjs, which git ignores, goes along to the build.
+.git/
+node_modules/
+/target/
+/.artifacts/
+/apps/web/public/
+/apps/web/dist/
+/apps/web/storybook-static/
+/apps/mobile/.expo/
+/apps/mobile/android/.gradle/
+/apps/mobile/android/build/
+/apps/mobile/android/app/build/
+/apps/mobile/android/app/.cxx/
+*.sqlite*

@@ -1,18 +1,18 @@
-import { Billboard } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { AnimalShelterState, ToolKind } from "@my-farm/contracts";
 import type { StructureFootprint } from "@my-farm/game-model/selectors";
 import type { StructureProductionStatus } from "@my-farm/game-model/structureStatus";
-import { colorForItem } from "../../assets/sprites";
-import { farmIcon } from "../farmIcons";
-import type { Animal, AnimalMind, Intent } from "../farmKit/animals";
-import { LiveAnimal } from "../farmKit/LiveAnimal";
-import { Bubble } from "../farmKit/icons";
-import { Piece, useFarmPieces, WithKit } from "../farmKit/Piece";
-import type { PieceFacts, Point } from "../farmKit/pieces";
-import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { colorForItem } from "../colors";
+import { Billboard } from "../kit/Billboard";
+import { farmIcon } from "../kit/farmIcons";
+import type { Animal, AnimalMind, Intent } from "../kit/animals";
+import { LiveAnimal } from "../kit/LiveAnimal";
+import { Bubble } from "../kit/Bubble";
+import { Piece, useFarmPieces, WithKit } from "../kit/Piece";
+import type { PieceFacts, Point } from "../kit/pieces";
+import { usePrefersReducedMotion } from "../platform";
 
 type AnimalSlot = AnimalShelterState["animals"][number];
 

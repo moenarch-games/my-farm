@@ -1,6 +1,7 @@
 import { AnimationMixer, LoopOnce, LoopRepeat, type AnimationAction, type AnimationClip, type Mesh, type Object3D, type SkinnedMesh } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { farmKitUrl, farmMaterial, kitJson, kitLoader } from "./pieces";
+import { farmPlatform } from "../platform";
+import { farmMaterial, kitFile, kitJson } from "./pieces";
 
 // The Farm's animals: toys of asset-tooling's `toy-farm` kit, one file each with its clips.
 
@@ -15,7 +16,7 @@ export function loadAnimal(name: AnimalName): Promise<Model> {
   if (!model) {
     const file = `toy-farm.animal.${name}`;
     model = Promise.all([
-      kitLoader().loadAsync(farmKitUrl("toy-farm", `${file}.glb`)),
+      farmPlatform().model(kitFile("toy-farm", `${file}.glb`)),
       kitJson<Catalogue>("toy-farm", `${file}.animation-catalogue.json`),
     ]).then(([{ scene, animations }, catalogue]) => ({
       scene,

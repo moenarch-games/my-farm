@@ -1,5 +1,6 @@
 import type { ItemKind } from "@my-farm/contracts";
-import { farmIcon, iconStyle, type FarmIcon } from "./farmIcons";
+import { farmIcon, type FarmIcon } from "@my-farm/game-scene/icons";
+import { iconStyle } from "./iconStyle";
 
 type ResourceIconProps =
   | {

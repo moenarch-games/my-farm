@@ -1,12 +1,13 @@
-import { Billboard } from "@react-three/drei";
 import { use, useMemo } from "react";
-import { BufferGeometry, CircleGeometry, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from "three";
-import { ICON_COLUMNS, ICON_ROWS, ICON_SHEET_URL, iconCell, type FarmIcon } from "../farmIcons";
+import { BufferGeometry, CircleGeometry, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Texture } from "three";
+import { farmPlatform } from "../platform";
+import { Billboard } from "./Billboard";
+import { ICON_COLUMNS, ICON_ROWS, iconCell, type FarmIcon } from "./farmIcons";
 
 // The pictures of the lists, floating in the Farm: what is ready, and what an animal wants.
 
 let sheet: Promise<Texture> | null = null;
-const loadSheet = () => (sheet ??= new TextureLoader().loadAsync(ICON_SHEET_URL).then((texture) => {
+const loadSheet = () => (sheet ??= farmPlatform().picture(farmPlatform().iconSheet).then((texture) => {
   texture.colorSpace = SRGBColorSpace;
   return texture;
 }));

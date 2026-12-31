@@ -1,13 +1,12 @@
-import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useSimpleGraphics } from "../../app/graphics";
+import { useSimpleGraphics } from "../graphics";
 import { FARM_GRID_SIZE } from "@my-farm/game-model/selectors";
-import { chanceOf, type Animal, type AnimalMind, type Intent } from "../farmKit/animals";
-import { LiveAnimal } from "../farmKit/LiveAnimal";
-import { Copies, Piece, useFarmPieces, WithKit, type Spot } from "../farmKit/Piece";
-import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { chanceOf, type Animal, type AnimalMind, type Intent } from "../kit/animals";
+import { LiveAnimal } from "../kit/LiveAnimal";
+import { Copies, Piece, useFarmPieces, WithKit, type Spot } from "../kit/Piece";
+import { usePrefersReducedMotion } from "../platform";
 
 // What lies round the Farm: meadows, trees, the fence, the way in and the road with its traffic.
 // None of it is part of the Farm's rules, and nothing of it stands on a tile.
@@ -64,15 +63,6 @@ export function FarmSurroundings() {
         <Road />
         <Wayside />
       </WithKit>
-      <Html position={[-4, 0.24, ROAD_Z]} center zIndexRange={[20, 0]} wrapperClass="farm-scene-marker-wrapper">
-        <div className="farm-scene-marker" data-testid="farm-scene-road" aria-label="Farm road" />
-      </Html>
-      <Html position={[0, 0.24, 5.12]} center zIndexRange={[20, 0]} wrapperClass="farm-scene-marker-wrapper">
-        <div className="farm-scene-marker" data-testid="farm-scene-dirt-path" aria-label="Dirt path to Farmhouse" />
-      </Html>
-      <Html position={[-5, 0.54, ROAD_Z]} center zIndexRange={[25, 0]} wrapperClass="farm-scene-marker-wrapper">
-        <div className="farm-scene-marker" data-testid="farm-scene-car" aria-label="Moving car on farm road" />
-      </Html>
     </group>
   );
 }

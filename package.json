@@ -13,14 +13,15 @@
     "dev": "cd apps/web && bun run dev",
     "build:art": "bash scripts/build-farm-art.sh",
     "verify:art": "node scripts/verify-farm-art.mjs",
-    "test:crop-art": "bun test packages/game-model/src/cropAppearance.test.ts apps/web/src/components/farmScene/cropPresentation.test.ts apps/web/src/components/farmKit/residentActor.test.ts",
+    "test:crop-art": "bun test packages/game-model/src/cropAppearance.test.ts packages/game-scene/src/farm/cropPresentation.test.ts packages/game-scene/src/kit/residentActor.test.ts",
     "build:web": "cd apps/web && bun run build",
     "build:wasm-demo": "cd crates/my_farm_wasm && wasm-pack build --target web --out-dir ../../apps/web/src/generated/my_farm_wasm --out-name my_farm_wasm",
     "build:pages": "cd apps/web && VITE_MY_FARM_RUNTIME=wasm_demo VITE_BASE_PATH=/my-farm/ bun run build",
-    "dev:mobile": "cd apps/mobile && bunx expo start --dev-client",
-    "mobile:ios": "cd apps/mobile && bunx expo run:ios",
-    "mobile:android": "cd apps/mobile && bunx expo run:android",
-    "build:mobile:preview": "cd apps/mobile && bunx eas build --profile preview --platform all",
+    "stage:mobile": "node scripts/stage-mobile-art.mjs",
+    "dev:mobile": "bun run stage:mobile && cd apps/mobile && bunx expo start --dev-client",
+    "mobile:ios": "bun run stage:mobile && cd apps/mobile && bunx expo run:ios",
+    "mobile:android": "bun run stage:mobile && cd apps/mobile && bunx expo run:android",
+    "build:mobile:preview": "bun run stage:mobile && cd apps/mobile && bunx eas build --profile preview --platform all",
     "dev:web": "cd apps/web && bun run dev",
     "storybook": "cd apps/web && bun run storybook",
     "build:storybook": "cd apps/web && bun run build:storybook",
@@ -39,8 +40,13 @@
     "build:pages:prepared": "cd apps/web && VITE_MY_FARM_RUNTIME=wasm_demo VITE_BASE_PATH=/my-farm/ bun run build:prepared"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "@playwright/test": "1.64.1",
     "bun-types": "1.4.4",
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6",
     "typescript": "5.9.3"
   }
 }

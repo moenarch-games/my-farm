@@ -2,10 +2,10 @@ import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { HouseInteriorRoom } from "@my-farm/game-model/houseInterior";
-import { Bubble } from "./farmKit/icons";
-import { Copies, HomePiece, Piece, WithKit, type Spot } from "./farmKit/Piece";
-import { usePrefersReducedMotion } from "./farmScene/usePrefersReducedMotion";
-import { farmIcon } from "./farmIcons";
+import { Bubble } from "../kit/Bubble";
+import { Copies, HomePiece, Piece, WithKit, type Spot } from "../kit/Piece";
+import { usePrefersReducedMotion } from "../platform";
+import { farmIcon } from "../kit/farmIcons";
 
 // The farmhouse from inside: rooms laid tile by tile from the `toy-farm` kit, with real furniture.
 
