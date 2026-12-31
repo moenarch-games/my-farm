@@ -650,6 +650,50 @@ async fn websocket_elapsed_time_broadcasts_already_due_resident_task_once() {
     assert!(no_duplicate.is_err());
 }
 
+/// #311: a save that is ahead of the clock (the clock moved back) is rebased by the tick,
+/// saved and broadcast, and the Farm then advances on elapsed time alone.
+#[tokio::test]
+async fn websocket_tick_rebases_a_save_that_is_ahead_of_the_clock_and_keeps_advancing() {
+    const HOUR_MS: i64 = 3_600_000;
+    let (addr, _server, pool) = websocket_test_server().await;
+    let (mut client, initial) = connect_gameplay_websocket(addr).await;
+
+    // The Farm was last saved one hour ahead of the clock; its Wheat is ripe 300 ms later.
+    let ahead_ms = jiff::Timestamp::now().as_millisecond() + HOUR_MS;
+    let mut farm = load_saved_farm(&pool).await;
+    farm.last_update_ms = ahead_ms;
+    farm.field_plots[0].crop = Some(my_farm_core::PlantedCrop {
+        item_id: "wheat".to_owned(),
+        planted_at_ms: ahead_ms - 2_000,
+        ready_at_ms: ahead_ms + 300,
+    });
+    save_test_farm(&pool, initial.version, &farm).await;
+
+    let rebased = tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        websocket_farm_snapshot(&mut client),
+    )
+    .await
+    .expect("the tick broadcasts the rebased Farm");
+    let now_ms = jiff::Timestamp::now().as_millisecond();
+    assert_eq!(rebased.version, initial.version);
+    assert!(rebased.view.last_update_ms <= now_ms);
+    let crop = rebased.view.field_plots[0].crop.as_ref().unwrap();
+    assert_eq!(crop.ready_at_ms - rebased.view.last_update_ms, 300);
+    assert_eq!(crop.ready_at_ms - crop.planted_at_ms, 2_300);
+    assert!(load_saved_farm(&pool).await.last_update_ms <= now_ms);
+
+    let ripe = tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        websocket_farm_snapshot(&mut client),
+    )
+    .await
+    .expect("elapsed time alone ripens the crop");
+    assert_eq!(ripe.version, initial.version + 1);
+    let crop = ripe.view.field_plots[0].crop.as_ref().unwrap();
+    assert!(crop.ready_at_ms <= ripe.view.last_update_ms);
+}
+
 #[tokio::test]
 async fn post_command_persists_state_and_rejects_stale_versions() {
     let app = test_app().await;

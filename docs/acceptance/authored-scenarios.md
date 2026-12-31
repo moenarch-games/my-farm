@@ -64,7 +64,7 @@ Most generated Commands are rejected. That is intended, because every rejection 
 After every transition the run checks:
 
 - **Conservation:** Tool custody is unchanged. Stored, carried and Shop-stocked items never grow on a transition that reports no event. The silent starter-stock grant of a newly claimed crop unlock is the one exception.
-- **Nonnegative availability:** a transition that grows reserved stored pickups never reserves more than is stored. Farm Shop stock pickups never exceed the stock.
+- **Nonnegative availability:** after every transition, queued stored pickups never reserve more of an item than is stored. This holds when work is admitted and when stock is sold, discarded, delivered or used by a machine recipe (Atlas 3.3.5). Farm Shop stock pickups never exceed the stock.
 - **No double reservation:** no Field Plot, machine or Oven output, or animal is claimed by plant, harvest, collect or feed work of two different Tasks. Queueing further Oven or machine jobs and stocking the Shop are shared by design.
 - **No duplicate reward:** harvests per crop never exceed plantings. Collections per recipe never exceed queued jobs. A Delivery Order is fulfilled at most once.
 - **Atomic rejection:** a rejected Command leaves the Farm unchanged.
@@ -89,7 +89,7 @@ When a case fails, the following happens:
 
 `an_injected_failure_shrinks_to_a_minimal_replayable_sequence` injects a property failure ("no harvest may complete") and checks three things: the result is at most 6 operations, it is 1-minimal, and it is reported as fixture JSON.
 
-Known gap found by these checks: [#303](https://github.com/moenarch-games/my-farm/issues/303). Selling, discarding or delivering stored items can spend items that a queued Resident pickup already reserved. The pickup then blocks with `missing_items`. Until that is decided, the availability check only covers transitions that grow a reservation.
+Found by these checks and fixed: [#303](https://github.com/moenarch-games/my-farm/issues/303). Selling, discarding or delivering stored items, or queueing a machine recipe, could spend items that a queued Resident pickup had already reserved, and the pickup then blocked with `missing_items`. These Commands are now rejected with "item quantity is reserved for accepted work", and the availability check covers every transition. `crates/my_farm_core/tests/reserved_stock_spending.rs` holds the minimized sequence as a regression test.
 
 ## Session evidence and diagnostics export
 

@@ -8,7 +8,7 @@ use axum::{Json, Router, response::IntoResponse};
 use my_farm_core::{
     CatalogDocument, CatalogResponse, CommandRequest, CommandResponse, FarmNotice, FarmNoticeKind,
     FarmResponse, FarmState, FarmView, HealthResponse, WebsocketClientMessage, WebsocketError,
-    WebsocketServerMessage, apply_command, apply_elapsed, farm_view, new_farm,
+    WebsocketServerMessage, apply_command, apply_elapsed, farm_view, new_farm, rebase_clock,
 };
 use serde::Serialize;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
@@ -92,12 +92,10 @@ async fn get_catalog(State(state): State<AppState>) -> Json<CatalogResponse> {
 async fn get_farm(
     State(state): State<AppState>,
 ) -> Result<Json<FarmResponse>, (StatusCode, Json<ApiError>)> {
-    let now_ms = now_ms();
-    let (version, mut farm, notice) = load_or_create_farm(&state, now_ms).await?;
-    apply_elapsed(&mut farm, &state.catalog, now_ms);
+    let (version, view, notice) = read_current_farm(&state).await?;
     Ok(Json(FarmResponse {
         version,
-        view: farm_view(&farm, &state.catalog),
+        view,
         notice,
     }))
 }
@@ -274,11 +272,7 @@ async fn handle_websocket_client_message(
 }
 
 async fn send_bootstrap(socket: &mut WebSocket, state: &AppState) -> Result<(), ApiError> {
-    let now_ms = now_ms();
-    let (version, mut farm, notice) = load_or_create_farm(state, now_ms)
-        .await
-        .map_err(api_error)?;
-    apply_elapsed(&mut farm, &state.catalog, now_ms);
+    let (version, view, notice) = read_current_farm(state).await.map_err(api_error)?;
 
     send_websocket_message(
         socket,
@@ -291,7 +285,7 @@ async fn send_bootstrap(socket: &mut WebSocket, state: &AppState) -> Result<(), 
         socket,
         &WebsocketServerMessage::FarmSnapshot {
             version,
-            view: farm_view(&farm, &state.catalog),
+            view,
             notice,
         },
     )
@@ -303,30 +297,59 @@ async fn send_current_farm_snapshot(
     socket: &mut WebSocket,
     state: &AppState,
 ) -> Result<(), ApiError> {
-    let now_ms = now_ms();
-    let (version, mut farm, notice) = load_or_create_farm(state, now_ms)
-        .await
-        .map_err(api_error)?;
-    apply_elapsed(&mut farm, &state.catalog, now_ms);
+    let (version, view, notice) = read_current_farm(state).await.map_err(api_error)?;
     send_websocket_message(
         socket,
         &WebsocketServerMessage::FarmSnapshot {
             version,
-            view: farm_view(&farm, &state.catalog),
+            view,
             notice,
         },
     )
     .await
 }
 
+/// The Farm as a reader sees it now: loaded, its clock settled, elapsed time applied.
+async fn read_current_farm(
+    state: &AppState,
+) -> Result<(u64, FarmView, Option<FarmNotice>), (StatusCode, Json<ApiError>)> {
+    let _lock = state.mutation_lock.lock().await;
+    let now_ms = now_ms();
+    let (version, mut farm, notice) = load_settled_farm(state, now_ms).await?;
+    apply_elapsed(&mut farm, &state.catalog, now_ms);
+    Ok((version, farm_view(&farm, &state.catalog), notice))
+}
+
+/// Loads the Farm and settles its clock at `now_ms`. Every request and the tick load the Farm
+/// here, under the mutation lock, so they all continue from the same Farm.
+///
+/// A clock behind the save is rebased by the core (`rebase_clock`). The rebased Farm is saved
+/// and broadcast at once, because its timestamps depend on when the clock was first seen
+/// behind. The version stays: it counts Commands and visible elapsed changes, and a rebase
+/// is neither.
+async fn load_settled_farm(
+    state: &AppState,
+    now_ms: i64,
+) -> Result<(u64, FarmState, Option<FarmNotice>), (StatusCode, Json<ApiError>)> {
+    let (version, mut farm, notice) = load_or_create_farm(state, now_ms).await?;
+    if rebase_clock(&mut farm, now_ms) {
+        save_farm(&state.pool, version, &farm, now_ms).await?;
+        let _ = state
+            .farm_updates
+            .send(WebsocketServerMessage::FarmSnapshot {
+                version,
+                view: farm_view(&farm, &state.catalog),
+                notice: None,
+            });
+    }
+    Ok((version, farm, notice))
+}
+
 async fn broadcast_elapsed_snapshot_if_visible(state: &AppState) -> Result<(), ApiError> {
     let _lock = state.mutation_lock.lock().await;
     let now_ms = now_ms();
-    let (version, mut farm, _notice) = load_or_create_farm(state, now_ms)
-        .await
-        .map_err(api_error)?;
-    let last_update_ms = farm.last_update_ms;
-    if !has_elapsed_visible_ready_transition(&farm, last_update_ms, now_ms) {
+    let (version, mut farm, _notice) = load_settled_farm(state, now_ms).await.map_err(api_error)?;
+    if !has_elapsed_visible_ready_transition(&farm, now_ms) {
         return Ok(());
     }
 
@@ -345,12 +368,12 @@ async fn broadcast_elapsed_snapshot_if_visible(state: &AppState) -> Result<(), A
     Ok(())
 }
 
-fn has_elapsed_visible_ready_transition(
-    farm: &FarmState,
-    last_update_ms: i64,
-    now_ms: i64,
-) -> bool {
-    if now_ms <= last_update_ms {
+/// Whether advancing a settled Farm (see `load_settled_farm`) to `now_ms` changes anything a
+/// client can see.
+fn has_elapsed_visible_ready_transition(farm: &FarmState, now_ms: i64) -> bool {
+    let last_update_ms = farm.last_update_ms;
+    debug_assert!(last_update_ms <= now_ms, "the Farm's clock is not settled");
+    if now_ms == last_update_ms {
         return false;
     }
 
@@ -435,7 +458,7 @@ async fn apply_command_request(
 ) -> Result<CommandResponse, (StatusCode, Json<ApiError>)> {
     let _lock = state.mutation_lock.lock().await;
     let now_ms = now_ms();
-    let (version, mut farm, notice) = load_or_create_farm(&state, now_ms).await?;
+    let (version, mut farm, notice) = load_settled_farm(state, now_ms).await?;
 
     if request.expected_version != version {
         apply_elapsed(&mut farm, &state.catalog, now_ms);

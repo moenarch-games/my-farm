@@ -1047,30 +1047,6 @@ pub(super) fn release_removed_inputs(
     }
 }
 
-pub(super) fn physically_reserved_pickups(farm: &FarmState, item: &str) -> u32 {
-    let ids = farm
-        .concrete_chains
-        .values()
-        .flat_map(|chain| chain.jobs.values())
-        .flat_map(|job| &job.task_ids)
-        .collect::<BTreeSet<_>>();
-    let pickups = farm
-        .resident_task_queues
-        .values()
-        .flatten()
-        .filter(|task| ids.contains(&task.id))
-        .flat_map(|task| &task.steps)
-        .filter_map(|step| match &step.work {
-            ResidentTaskStepWork::PickupItems { items, .. } => Some(items),
-            _ => None,
-        })
-        .flatten()
-        .filter(|stack| stack.item_id == item)
-        .map(|stack| stack.quantity)
-        .fold(0u32, u32::saturating_add);
-    pickups.saturating_sub(unproduced_pickups(farm, item))
-}
-
 /// Every physical task a concrete job transitively waits on: explicit and
 /// implicit Collect producers, producer outputs, committed task outputs and
 /// actual queued Plant steps for a harvested plot (including ordinary tasks).

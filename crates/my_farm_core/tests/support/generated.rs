@@ -6,7 +6,8 @@
 //! save/reloads over the early loop and a busy Farm. After every transition the run checks:
 //!
 //! - Tool custody is conserved and stored/carried/stocked items never appear without an event;
-//! - admission never reserves more than is available (stored pickups, Farm Shop stock);
+//! - queued pickups never reserve more than is stored, whether work is admitted or stock is
+//!   spent, and Farm Shop stock pickups never exceed the stock;
 //! - no exclusive work target is claimed by two Resident Tasks;
 //! - no reward is granted twice (harvests, machine collections, Delivery Orders);
 //! - a rejected Command leaves the Farm unchanged.
@@ -444,17 +445,14 @@ fn stored_pickups(farm: &FarmState) -> BTreeMap<String, u32> {
     pickups
 }
 
-/// Admission never reserves more stored items than are available. Spending stock that
-/// queued work already reserved is currently admitted and recovers through a blocked
-/// pickup (see the "Not covered" note in `docs/acceptance/authored-scenarios.md`), so only
-/// transitions that grow a reservation are checked.
-fn check_admitted_pickups(before: &FarmState, after: &FarmState, problems: &mut Vec<String>) {
-    let was = stored_pickups(before);
+/// Stored items that queued pickups reserve are never spent or reserved twice (#303): after
+/// every transition each item's queued stored pickups fit in what is stored.
+fn check_admitted_pickups(after: &FarmState, problems: &mut Vec<String>) {
     for (item, reserved) in stored_pickups(after) {
         let stored = after.inventory.get(&item).copied().unwrap_or(0);
-        if reserved > was.get(&item).copied().unwrap_or(0) && reserved > stored {
+        if reserved > stored {
             problems.push(format!(
-                "negative availability: admitted {reserved} {item} pickups, {stored} stored"
+                "negative availability: queued pickups reserve {reserved} {item}, {stored} stored"
             ));
         }
     }
@@ -585,7 +583,7 @@ pub fn run(
         if custody != tools {
             problems.push(format!("Tool custody changed {tools:?} -> {custody:?}"));
         }
-        check_admitted_pickups(&before, &after, &mut problems);
+        check_admitted_pickups(&after, &mut problems);
         check_state(&after, &mut problems);
         if !problems.is_empty() {
             problems
