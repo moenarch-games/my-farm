@@ -3638,7 +3638,7 @@ fn queue_recipe(
         return Err(CommandError::new("machine queue is full"));
     }
     for input in &recipe.inputs {
-        protect_concrete_stock(farm, &input.item_id, input.quantity)?;
+        protect_reserved_stock(farm, &input.item_id, input.quantity)?;
     }
     remove_inventory(farm, &recipe.inputs)?;
     let start_at = farm.machines[machine_index]
@@ -3901,7 +3901,7 @@ fn fulfill_delivery_order(
         .ok_or_else(|| CommandError::new("delivery order not found"))?;
     let order = farm.delivery_orders[index].clone();
     for requirement in &order.requirements {
-        protect_concrete_stock(farm, &requirement.item_id, requirement.quantity)?;
+        protect_reserved_stock(farm, &requirement.item_id, requirement.quantity)?;
     }
     remove_inventory(farm, &order.requirements)?;
     farm.delivery_orders.remove(index);
@@ -3939,7 +3939,7 @@ fn discard_inventory(
         return Err(CommandError::new("quantity must be greater than zero"));
     }
 
-    protect_concrete_stock(farm, item_id, quantity)?;
+    protect_reserved_stock(farm, item_id, quantity)?;
     remove_inventory(farm, &[ItemStack::new(item_id, quantity)])?;
     Ok(vec![FarmEvent::InventoryDiscarded {
         item_id: item_id.to_owned(),
@@ -4344,7 +4344,7 @@ fn sell_market_item(
     let coins_gained = unit_price
         .checked_mul(quantity)
         .ok_or_else(|| CommandError::new("market price overflow"))?;
-    protect_concrete_stock(farm, item_id, quantity)?;
+    protect_reserved_stock(farm, item_id, quantity)?;
     remove_inventory(farm, &[ItemStack::new(item_id, quantity)])?;
     farm.coins += coins_gained;
     Ok(vec![FarmEvent::MarketItemSold {
@@ -5443,10 +5443,11 @@ fn ignores_farm_shop(ignore_target: Option<&StructureTarget>, shop_id: &str) -> 
     matches!(ignore_target, Some(StructureTarget::FarmShop { id }) if id == shop_id)
 }
 
-fn protect_concrete_stock(farm: &FarmState, item: &str, quantity: u32) -> Result<(), CommandError> {
-    let stored = inventory_quantity(farm, item);
-    if quantity <= stored
-        && stored.saturating_sub(concrete_chain::physically_reserved_pickups(farm, item)) < quantity
+/// Stored items that queued Resident pickups have reserved cannot be spent (Atlas 3.3.5).
+/// A plain shortage keeps the "not enough" message of `remove_inventory`.
+fn protect_reserved_stock(farm: &FarmState, item: &str, quantity: u32) -> Result<(), CommandError> {
+    if quantity <= inventory_quantity(farm, item)
+        && available_stored_quantity(farm, item) < quantity
     {
         return Err(CommandError::new(
             "item quantity is reserved for accepted work",
