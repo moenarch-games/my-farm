@@ -891,7 +891,7 @@ fn plan_resource_steps(
     for index in 0..work_steps.len() {
         let work_step = work_steps[index].clone();
         let inputs = step_inventory_inputs(farm, catalog, &work_step)?;
-        let pickup_inputs =
+        let mut pickup_inputs =
             pickup_inputs_for_remaining_work(farm, catalog, &projected, &work_steps[index..])?;
         if carried_item_quantity(&projected.items) + stack_quantity(&pickup_inputs)
             > projected.item_capacity
@@ -903,15 +903,13 @@ fn plan_resource_steps(
                 &mut previous_tile,
                 deposit_all_carried_items(catalog, &mut projected),
             )?;
+            // The deposit also put down carried items this work needs.
+            pickup_inputs =
+                pickup_inputs_for_remaining_work(farm, catalog, &projected, &work_steps[index..])?;
         }
 
-        let pickup_requirements = prerequisite_pickup_requirements(
-            farm,
-            catalog,
-            &projected,
-            &work_step,
-            &pickup_inputs,
-        )?;
+        let pickup_requirements =
+            prerequisite_pickup_requirements(farm, catalog, &projected, &work_step, pickup_inputs)?;
         let pickup_steps =
             best_prerequisite_pickup_order(farm, &previous_tile, &work_step, pickup_requirements)?;
         for pickup_step in &pickup_steps {
@@ -975,12 +973,10 @@ fn prerequisite_pickup_requirements(
     catalog: &CatalogDocument,
     projected: &ProjectedInventory,
     work_step: &ResidentTaskStep,
-    pickup_inputs: &[ItemStack],
+    pickup_inputs: Vec<ItemStack>,
 ) -> Result<Vec<PickupRequirement>, CommandError> {
-    let mut requirements = item_pickup_requirements(
-        catalog,
-        missing_projected_items(farm, projected, pickup_inputs)?,
-    );
+    require_available_stored_items(farm, &pickup_inputs)?;
+    let mut requirements = item_pickup_requirements(catalog, pickup_inputs);
 
     if let Some(tool_kind) = work_step.work.required_tool() {
         if projected.tools.get(&tool_kind).copied().unwrap_or(0) == 0 {
@@ -1429,27 +1425,20 @@ fn projected_step_inputs(catalog: &CatalogDocument, work: &ResidentTaskStepWork)
     }
 }
 
-fn missing_projected_items(
+/// `pickups` is what a Resident still has to fetch, already less what they carry.
+fn require_available_stored_items(
     farm: &FarmState,
-    projected: &ProjectedInventory,
-    inputs: &[ItemStack],
-) -> Result<Vec<ItemStack>, CommandError> {
-    let mut pickups = Vec::new();
-    for input in inputs {
-        let carried = projected.items.get(&input.item_id).copied().unwrap_or(0);
-        if carried >= input.quantity {
-            continue;
-        }
-        let needed = input.quantity - carried;
-        if available_stored_quantity(farm, &input.item_id) < needed {
+    pickups: &[ItemStack],
+) -> Result<(), CommandError> {
+    for pickup in pickups {
+        if available_stored_quantity(farm, &pickup.item_id) < pickup.quantity {
             return Err(CommandError::new(format!(
                 "not enough available {}",
-                input.item_id
+                pickup.item_id
             )));
         }
-        pickups.push(ItemStack::new(&input.item_id, needed));
     }
-    Ok(pickups)
+    Ok(())
 }
 
 fn available_stored_quantity(farm: &FarmState, item_id: &str) -> u32 {
