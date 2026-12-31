@@ -329,12 +329,31 @@ pub struct CommandOutcome {
     pub error: Option<CommandError>,
 }
 
+/// Settles what "now" is for a Farm. This is the only place a clock reading is compared with
+/// the save; elapsed time, Commands and the server tick all pass through it (Atlas 5.1.2).
+///
+/// A reading behind `last_update_ms` means the clock moved back (a correction, a manual
+/// change, a save from a machine that is ahead), not that Farm time ran backward. Every saved
+/// timestamp then shifts back by the difference: each remaining duration is kept and the Farm
+/// continues from `now_ms`. Returns whether it shifted. A caller that stores Farms must then
+/// save, because the shifted Farm depends on when the clock was first seen behind.
+pub fn rebase_clock(farm: &mut FarmState, now_ms: i64) -> bool {
+    let behind_ms = farm.last_update_ms.saturating_sub(now_ms);
+    if behind_ms <= 0 {
+        return false;
+    }
+    farm.shift_timestamps(behind_ms.saturating_neg());
+    farm.last_update_ms = now_ms;
+    true
+}
+
 pub fn apply_elapsed(
     farm: &mut FarmState,
     catalog: &CatalogDocument,
     now_ms: i64,
 ) -> Vec<FarmEvent> {
-    if now_ms <= farm.last_update_ms {
+    rebase_clock(farm, now_ms);
+    if now_ms == farm.last_update_ms {
         return Vec::new();
     }
     let previous_level = farm.level;
@@ -3638,7 +3657,7 @@ fn queue_recipe(
         return Err(CommandError::new("machine queue is full"));
     }
     for input in &recipe.inputs {
-        protect_concrete_stock(farm, &input.item_id, input.quantity)?;
+        protect_reserved_stock(farm, &input.item_id, input.quantity)?;
     }
     remove_inventory(farm, &recipe.inputs)?;
     let start_at = farm.machines[machine_index]
@@ -3901,7 +3920,7 @@ fn fulfill_delivery_order(
         .ok_or_else(|| CommandError::new("delivery order not found"))?;
     let order = farm.delivery_orders[index].clone();
     for requirement in &order.requirements {
-        protect_concrete_stock(farm, &requirement.item_id, requirement.quantity)?;
+        protect_reserved_stock(farm, &requirement.item_id, requirement.quantity)?;
     }
     remove_inventory(farm, &order.requirements)?;
     farm.delivery_orders.remove(index);
@@ -3939,7 +3958,7 @@ fn discard_inventory(
         return Err(CommandError::new("quantity must be greater than zero"));
     }
 
-    protect_concrete_stock(farm, item_id, quantity)?;
+    protect_reserved_stock(farm, item_id, quantity)?;
     remove_inventory(farm, &[ItemStack::new(item_id, quantity)])?;
     Ok(vec![FarmEvent::InventoryDiscarded {
         item_id: item_id.to_owned(),
@@ -4344,7 +4363,7 @@ fn sell_market_item(
     let coins_gained = unit_price
         .checked_mul(quantity)
         .ok_or_else(|| CommandError::new("market price overflow"))?;
-    protect_concrete_stock(farm, item_id, quantity)?;
+    protect_reserved_stock(farm, item_id, quantity)?;
     remove_inventory(farm, &[ItemStack::new(item_id, quantity)])?;
     farm.coins += coins_gained;
     Ok(vec![FarmEvent::MarketItemSold {
@@ -5443,10 +5462,11 @@ fn ignores_farm_shop(ignore_target: Option<&StructureTarget>, shop_id: &str) -> 
     matches!(ignore_target, Some(StructureTarget::FarmShop { id }) if id == shop_id)
 }
 
-fn protect_concrete_stock(farm: &FarmState, item: &str, quantity: u32) -> Result<(), CommandError> {
-    let stored = inventory_quantity(farm, item);
-    if quantity <= stored
-        && stored.saturating_sub(concrete_chain::physically_reserved_pickups(farm, item)) < quantity
+/// Stored items that queued Resident pickups have reserved cannot be spent (Atlas 3.3.5).
+/// A plain shortage keeps the "not enough" message of `remove_inventory`.
+fn protect_reserved_stock(farm: &FarmState, item: &str, quantity: u32) -> Result<(), CommandError> {
+    if quantity <= inventory_quantity(farm, item)
+        && available_stored_quantity(farm, item) < quantity
     {
         return Err(CommandError::new(
             "item quantity is reserved for accepted work",

@@ -87,6 +87,70 @@ pub struct FarmState {
     pub concrete_chains: BTreeMap<String, crate::ConcreteChain>,
 }
 
+impl FarmState {
+    /// Moves every saved point in Farm time by `by_ms`, so no remaining duration changes.
+    ///
+    /// A new timestamp field must be shifted here, or a clock rebase leaves it behind. Name it
+    /// `*_at_ms` or `*_until_ms`: `tests/clock_rebase.rs` finds saved timestamps by those
+    /// names and fails for one that did not move. Durations (`*_duration_ms`) are not shifted.
+    pub(crate) fn shift_timestamps(&mut self, by_ms: i64) {
+        let shift = |at_ms: &mut i64| *at_ms = at_ms.saturating_add(by_ms);
+        shift(&mut self.last_update_ms);
+        for crop in self
+            .field_plots
+            .iter_mut()
+            .filter_map(|plot| plot.crop.as_mut())
+        {
+            shift(&mut crop.planted_at_ms);
+            shift(&mut crop.ready_at_ms);
+        }
+        for job in self
+            .machines
+            .iter_mut()
+            .flat_map(|machine| &mut machine.queue)
+        {
+            shift(&mut job.started_at_ms);
+            shift(&mut job.ready_at_ms);
+        }
+        for job in &mut self.oven.queue {
+            shift(&mut job.started_at_ms);
+            shift(&mut job.ready_at_ms);
+        }
+        for animal in self
+            .shelters
+            .iter_mut()
+            .flat_map(|shelter| &mut shelter.animals)
+        {
+            if let AnimalState::Producing {
+                fed_at_ms,
+                ready_at_ms,
+            } = &mut animal.state
+            {
+                shift(fed_at_ms);
+                shift(ready_at_ms);
+            }
+        }
+        if let Some(shop) = &mut self.farm_shop {
+            shift(&mut shop.next_customer_visit_at_ms);
+            if let Some(sale) = &mut shop.current_sale {
+                shift(&mut sale.sold_at_ms);
+                shift(&mut sale.visible_until_ms);
+            }
+            if let Some(rejection) = &mut shop.current_rejection {
+                shift(&mut rejection.visited_at_ms);
+                shift(&mut rejection.visible_until_ms);
+            }
+        }
+        for task in self.resident_task_queues.values_mut().flatten() {
+            shift(&mut task.started_at_ms);
+            shift(&mut task.ready_at_ms);
+        }
+        for receipt in self.resident_last_harvest_deposit.values_mut() {
+            shift(&mut receipt.completed_at_ms);
+        }
+    }
+}
+
 impl<'de> Deserialize<'de> for FarmState {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
