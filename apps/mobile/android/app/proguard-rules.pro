@@ -13,8 +13,6 @@
 
 # Add any project specific keep options here:
 
-# expo-gl: Expo creates the view by reflection, and its own rule covers only `ExpoView` classes.
-# Without this a release build closes when the Farm opens.
--keep class expo.modules.gl.GLView {
-  public <init>(android.content.Context, expo.modules.kotlin.AppContext);
-}
+# expo-gl: Expo creates its view by reflection and its native code calls the classes by name, and
+# neither ships a rule for it. Without this a release build closes when the Farm opens.
+-keep class expo.modules.gl.** { *; }
