@@ -1,12 +1,17 @@
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { use, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { CropAppearance } from "@my-farm/game-model";
-import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { farmPlatform, usePrefersReducedMotion } from "../platform";
 import { CROP_LAYOUTS, cropWindRotation } from "./cropPresentation";
 
-const farmArt = (file: string) => `${import.meta.env.BASE_URL}farm-art/${file}`;
+const models = new Map<string, Promise<GLTF>>();
+function loadCrop(file: string) {
+  let model = models.get(file);
+  if (!model) models.set(file, (model = farmPlatform().model(`farm-art/${file}`)));
+  return model;
+}
 
 export function CropPlants({
   appearance,
@@ -19,7 +24,7 @@ export function CropPlants({
 }) {
   const { crop, stage } = appearance;
   const layout = CROP_LAYOUTS[crop];
-  const { scene } = useGLTF(farmArt(layout.model[stage]));
+  const { scene } = use(loadCrop(layout.model[stage]));
   const plants = useMemo(() => layout.positions.map(() => scene.clone(true)), [scene, layout]);
   const groups = useRef<Array<THREE.Group | null>>([]);
   const reducedMotion = usePrefersReducedMotion();

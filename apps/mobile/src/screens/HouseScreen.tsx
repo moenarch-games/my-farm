@@ -14,6 +14,7 @@ import {
   recipeName,
 } from "@my-farm/game-model";
 import { ActionButton, Header } from "../components/ui";
+import { HouseScene } from "../scene/HouseScene";
 import { styles } from "../styles";
 import type { CommandSender, ShellProps } from "../types";
 import { firstOpenRoomTile, formatTile } from "../utils/farm";
@@ -76,6 +77,7 @@ export function HouseScreen({
     <ScrollView contentContainerStyle={styles.screen}>
       <Header title="Farmhouse" onBack={() => onNavigate("farm")} />
       <Text style={styles.statusText}>{message}</Text>
+      <HouseScene catalog={catalog} view={view} nowMs={nowMs} room={mode === "room" ? selectedRoom : null} selectedPlacementId={selectedPlacementId} />
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Oven Workstation</Text>
         <Text style={styles.bodyText}>{ovenLabel ?? "Oven idle"}</Text>

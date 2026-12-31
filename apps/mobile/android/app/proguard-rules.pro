@@ -12,3 +12,7 @@
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # Add any project specific keep options here:
+
+# expo-gl: Expo creates its view by reflection and its native code calls the classes by name, and
+# neither ships a rule for it. Without this a release build closes when the Farm opens.
+-keep class expo.modules.gl.** { *; }

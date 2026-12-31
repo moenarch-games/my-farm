@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 import type { CatalogDocument, FarmResponse } from "@my-farm/contracts";
 import { itemName } from "@my-farm/game-model";
+import { ItemPicture } from "../components/FarmPicture";
 import { ActionButton, Header } from "../components/ui";
 import { styles } from "../styles";
 import type { CommandSender, ShellProps } from "../types";
@@ -73,7 +74,10 @@ export function MarketScreen({
         const setPriceDisabled = !shop || !price || !Number.isFinite(parsedDraft);
         return (
           <View key={marketItem.item_id} style={styles.panel}>
-            <Text style={styles.panelTitle}>{itemName(catalog, marketItem.item_id)}</Text>
+            <View style={styles.itemTitle}>
+              <ItemPicture itemId={marketItem.item_id} size={36} />
+              <Text style={styles.panelTitle}>{itemName(catalog, marketItem.item_id)}</Text>
+            </View>
             <Text style={styles.bodyText}>
               Storage: {inventory?.available_quantity ?? inventory?.quantity ?? 0}
               {inventory?.reserved_quantity ? ` (${inventory.reserved_quantity} reserved)` : ""}

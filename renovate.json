@@ -23,6 +23,11 @@
         "@react-native-async-storage/*"
       ],
       "enabled": false
+    },
+    {
+      "description": "React Native pins the Gradle version of the Android app: a newer one brings a Kotlin its build plugin cannot read, and no CI job builds the app. Take the version from @react-native/gradle-plugin during an SDK bump.",
+      "matchManagers": ["gradle-wrapper"],
+      "enabled": false
     }
   ]
 }

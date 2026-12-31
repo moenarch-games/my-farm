@@ -103,6 +103,8 @@ export const styles = StyleSheet.create({
   mainMenuOptions: { gap: 8 },
   farmScreen: { flex: 1, backgroundColor: colors.background },
   scene: { flex: 1 },
+  houseScene: { height: 300, borderRadius: 6, overflow: "hidden", backgroundColor: "#a9d8dd" },
+  itemTitle: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   sceneOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingBottom: 8 },
   pickerRow: { gap: 8 },
   chip: {
@@ -382,7 +384,6 @@ export const styles = StyleSheet.create({
     padding: 8,
   },
   mobileBuildCardActive: { borderColor: "#446d38", backgroundColor: colors.panel },
-  mobileBuildIcon: { color: colors.ink, fontSize: 18, fontWeight: "900" },
   mobileBuildTitle: { color: colors.ink, fontSize: 13, fontWeight: "900" },
   mobileBuildMeta: { color: colors.muted, fontSize: 11, fontWeight: "800" },
   mobileResidentChip: {

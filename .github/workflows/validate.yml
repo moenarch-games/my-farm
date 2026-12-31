@@ -202,6 +202,56 @@ jobs:
       - name: Verify generated contracts
         run: cargo run -p contract_codegen -- --check
 
+      - name: Test authoritative Wheat appearance mapping
+        run: bun run test:crop-art
+
+  validate-mobile:
+    if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
+    name: Mobile validation
+    needs:
+      - resolve-farm-art-source
+      - build-farm-art
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Consume verified generated Wheat artwork
+        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
+        with:
+          producer_run_id: ${{ needs.build-farm-art.outputs.producer_run_id }}
+          receipt_artifact_name: ${{ needs.build-farm-art.outputs.receipt_artifact_name }}
+          artifact_name: ${{ needs.build-farm-art.outputs.artifact_name }}
+          artifact_digest: ${{ needs.build-farm-art.outputs.artifact_digest }}
+          source_sha: ${{ needs.build-farm-art.outputs.source_sha }}
+          artifact_key: ${{ needs.build-farm-art.outputs.artifact_key }}
+          identity_digest: ${{ needs.build-farm-art.outputs.identity_digest }}
+          destination_path: .artifacts/my-farm-art
+          github_token: ${{ github.token }}
+
+      - name: Stage generated Wheat artwork
+        run: |
+          mkdir -p apps/web/public/farm-art
+          cp -R .artifacts/my-farm-art/. apps/web/public/farm-art/
+          node scripts/verify-farm-art.mjs
+
+      # The phone cannot unpack the web's files, so it brings along its own, made from them.
+      - name: Stage the phone's artwork
+        run: bun run stage:mobile
+
       - name: Test mobile model and UI logic
         run: bun run test:mobile
 
@@ -220,9 +270,6 @@ jobs:
         run: |
           bunx expo export --platform android --output-dir "$RUNNER_TEMP/mobile-export-android"
           bunx expo export --platform ios --output-dir "$RUNNER_TEMP/mobile-export-ios"
-
-      - name: Test authoritative Wheat appearance mapping
-        run: bun run test:crop-art
 
   validate-web:
     if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
@@ -331,14 +378,14 @@ jobs:
   validate:
     name: ${{ github.event_name == 'pull_request' && 'merge-ready' || 'validation-summary' }}
     if: ${{ always() }}
-    needs: [resolve-farm-art-source, build-farm-art, build-wasm-demo, validate-core, validate-web]
+    needs: [resolve-farm-art-source, build-farm-art, build-wasm-demo, validate-core, validate-mobile, validate-web]
     runs-on: ubuntu-latest
     steps:
       - uses: moritzbrantner/reusable-workflows/.github/actions/merge-ready@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           needs: ${{ toJSON(needs) }}
-          required: '["resolve-farm-art-source","build-farm-art","build-wasm-demo","validate-core","validate-web"]'
-          allow-skipped: ${{ needs.resolve-farm-art-source.outputs.docs_only == 'true' && '["build-farm-art","build-wasm-demo","validate-core","validate-web"]' || '[]' }}
+          required: '["resolve-farm-art-source","build-farm-art","build-wasm-demo","validate-core","validate-mobile","validate-web"]'
+          allow-skipped: ${{ needs.resolve-farm-art-source.outputs.docs_only == 'true' && '["build-farm-art","build-wasm-demo","validate-core","validate-mobile","validate-web"]' || '[]' }}
 
   pages-build:
     name: Build Pages from verified WASM

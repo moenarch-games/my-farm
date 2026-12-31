@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { farmIcon, type FarmIcon } from "@my-farm/game-scene/icons";
 import type {
   CatalogDocument,
   FarmCommand,
@@ -32,6 +33,7 @@ import {
   type StructureSelection,
 } from "@my-farm/game-model";
 import { FarmSceneShell } from "../scene/FarmScene";
+import { FarmPicture, ItemPicture } from "../components/FarmPicture";
 import { colors, styles } from "../styles";
 import type {
   ActiveFieldTool,
@@ -363,10 +365,10 @@ function MobileTopBar({
       <View accessibilityLabel={progress.label} style={styles.levelProgressBadge}>
         <Text style={styles.levelProgressText}>{view.level}</Text>
       </View>
-      <HudChip icon="currency-usd" label={`${view.coins} coins`} />
+      <HudChip icon="item-coin" label={`${view.coins} coins`} />
       <View style={styles.storageSummaryChip}>
-        <HudChip compact icon="silo" label={`${view.silo_used}/${view.silo_capacity}`} />
-        <HudChip compact icon="barn" label={`${view.barn_used}/${view.barn_capacity}`} />
+        <HudChip compact icon="build-silo" label={`${view.silo_used}/${view.silo_capacity}`} />
+        <HudChip compact icon="build-barn" label={`${view.barn_used}/${view.barn_capacity}`} />
       </View>
       <Text numberOfLines={1} style={styles.mobileNotice}>{hudNoticeMessage(message) ?? status}</Text>
       <Pressable style={styles.mobileMenuButton} onPress={onOpenMenu}>
@@ -376,10 +378,10 @@ function MobileTopBar({
   );
 }
 
-function HudChip({ icon, label, compact = false }: { icon: MaterialIconName; label: string; compact?: boolean }) {
+function HudChip({ icon, label, compact = false }: { icon: FarmIcon; label: string; compact?: boolean }) {
   return (
     <View style={compact ? styles.hudChipCompact : styles.hudChip}>
-      <MaterialCommunityIcons name={icon} size={18} color={colors.ink} />
+      <FarmPicture icon={icon} size={20} />
       <Text numberOfLines={1} style={styles.hudChipText}>{label}</Text>
     </View>
   );
@@ -491,6 +493,7 @@ function SelectionActions({
                 onPress={() => runStructureMenuItem(item, structureSelection, onSendCommand, onStartMove, onNavigate)}
               />
             ))}
+            {structureSelection.type === "farmhouse" ? <ActionPill label="Enter Farmhouse" onPress={() => onNavigate("house")} /> : null}
           </View>
         </>
       ) : null}
@@ -543,7 +546,7 @@ function SeedPopover({
             style={[styles.mobileToolPopoverItem, selectedCropId === crop.item_id ? styles.mobileToolPopoverItemActive : null, quantity < 1 ? styles.disabledButton : null]}
             onPress={() => onPlant(crop.item_id)}
           >
-            <MaterialCommunityIcons name="barley" size={22} color={colors.ink} />
+            <ItemPicture itemId={crop.item_id} size={30} />
             <Text style={styles.mobileToolPopoverText}>{itemName(catalog, crop.item_id)}</Text>
             <Text style={styles.mobileToolPopoverCount}>{quantity}</Text>
           </Pressable>
@@ -619,7 +622,7 @@ function MobileBuildDock({
               style={[styles.mobileBuildCard, selectedKind === kind ? styles.mobileBuildCardActive : null, reason ? styles.disabledButton : null]}
               onPress={() => onSelectKind(kind)}
             >
-              <Text style={styles.mobileBuildIcon}>{kind === "field_plot" ? "#" : "⌂"}</Text>
+              <FarmPicture icon={farmIcon(`build-${kind}`) ?? "tool-hoe"} size={40} />
               <Text numberOfLines={2} style={styles.mobileBuildTitle}>{buildLabel(kind)}</Text>
               <Text numberOfLines={2} style={styles.mobileBuildMeta}>{reason ?? structureLabelForBuild(kind)}</Text>
             </Pressable>

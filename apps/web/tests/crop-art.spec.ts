@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { FARM_ICONS, ICON_COLUMNS, ICON_ROWS, iconCell } from "../src/components/farmIcons";
+import { FARM_ICONS, ICON_COLUMNS, ICON_ROWS, iconCell } from "../../../packages/game-scene/src/kit/farmIcons";
 
 const saveKey = "my-farm.demo.save.v1";
 const evidencePath = path.resolve("crop-evidence");

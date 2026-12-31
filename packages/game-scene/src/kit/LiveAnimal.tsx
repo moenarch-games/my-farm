@@ -1,10 +1,10 @@
 import { useFrame } from "@react-three/fiber";
 import { use, useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
-import { usePrefersReducedMotion } from "../farmScene/usePrefersReducedMotion";
+import { usePrefersReducedMotion } from "../platform";
 import { Animal, chanceOf, loadAnimal, type AnimalMind, type AnimalName } from "./animals";
-import { Bubble, type BubbleTone } from "./icons";
-import type { FarmIcon } from "../farmIcons";
+import { Bubble, type BubbleTone } from "./Bubble";
+import type { FarmIcon } from "./farmIcons";
 
 /** One animal that lives where it stands, on its own `mind`. `state` is what makes it think again. */
 export function LiveAnimal({

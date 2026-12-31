@@ -5,10 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./framing": "./src/framing.ts",
-    "./coordinates": "./src/coordinates.ts",
-    "./assets": "./src/assets.tsx",
-    "./residents": "./src/residents.tsx"
+    "./graphics": "./src/graphics.ts",
+    "./icons": "./src/kit/farmIcons.ts",
+    "./platform": "./src/platform.ts"
   },
   "dependencies": {
     "@my-farm/contracts": "workspace:*",

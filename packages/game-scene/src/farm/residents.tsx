@@ -1,7 +1,6 @@
-import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
-import { use, useEffect, useMemo, useRef, type RefObject } from "react";
+import { use, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import type {
   ResidentFacing,
@@ -10,10 +9,10 @@ import type {
   ResidentVisualActivity,
   ResidentVisualProp,
 } from "@my-farm/game-model/residentTasks";
-import { loadPeople, type PersonVariant } from "../farmKit/people";
-import { useFarmPieces, WithKit } from "../farmKit/Piece";
-import { ResidentActor, type ResidentOrder } from "../farmKit/residentActor";
-import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { loadPeople, type PersonVariant } from "../kit/people";
+import { useFarmPieces, WithKit } from "../kit/Piece";
+import { ResidentActor, type ResidentOrder } from "../kit/residentActor";
+import { usePrefersReducedMotion } from "../platform";
 
 export type FarmResidentPresentation = {
   id: string;
@@ -49,9 +48,12 @@ const TURN_PER_SECOND = 9;
 export function FarmResidentFigure({
   resident,
   onSelect,
+  children,
 }: {
   resident: FarmResidentPresentation;
   onSelect: () => void;
+  /** What an app floats over the Resident. */
+  children?: ReactNode;
 }) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
@@ -109,43 +111,7 @@ export function FarmResidentFigure({
           <ResidentPerson order={resident} variant={resident.variant} scale={PERSON_SCALE} speed={speed} still={still} />
         </WithKit>
       </group>
-      <Html position={[0, 0.96, 0]} center zIndexRange={[110, 0]} wrapperClass="farm-scene-resident-marker-wrapper">
-        <div className="farm-scene-resident-ui">
-          <button
-            type="button"
-            className="farm-scene-marker farm-scene-resident-marker"
-            data-testid={`farm-scene-resident-${resident.id}`}
-            data-resident-state={resident.state}
-            data-resident-activity={resident.activity}
-            data-resident-prop={resident.prop}
-            data-resident-tool={resident.heldTool}
-            data-resident-target={resident.targetLabel}
-            data-resident-facing={resident.facing}
-            aria-label={`${resident.displayName} Farm Resident`}
-            aria-pressed={resident.selected}
-            onClick={onSelect}
-          />
-          {resident.selected ? (
-            <div
-              className={
-                resident.blocked
-                  ? "farm-scene-resident-cue farm-scene-resident-cue--blocked"
-                  : "farm-scene-resident-cue"
-              }
-              data-testid={`farm-scene-resident-cue-${resident.id}`}
-              data-resident-blocked={resident.blocked}
-            >
-              <span className="farm-scene-resident-cue__icon" aria-hidden="true">
-                {resident.blocked ? "!" : activityToken(resident.activity)}
-              </span>
-              <span className="farm-scene-resident-cue__body">
-                <strong>{resident.taskLabel}</strong>
-                <small>{resident.targetLabel}</small>
-              </span>
-            </div>
-          ) : null}
-        </div>
-      </Html>
+      {children}
     </group>
   );
 }
@@ -183,34 +149,6 @@ function facingRotation(facing: ResidentFacing) {
       return -Math.PI / 2;
     case "south":
       return 0;
-  }
-}
-
-function activityToken(activity: ResidentVisualActivity) {
-  switch (activity) {
-    case "walking":
-      return "Go";
-    case "planting":
-      return "Pl";
-    case "harvesting":
-      return "Hv";
-    case "picking_up_items":
-    case "depositing_inventory":
-      return "Cr";
-    case "picking_up_tools":
-    case "returning_tools":
-      return "Tl";
-    case "starting_oven":
-    case "collecting_oven":
-      return "Ov";
-    case "feeding_animal":
-      return "Fd";
-    case "collecting_animal_product":
-      return "An";
-    case "collecting_machine":
-      return "Mc";
-    case "idle":
-      return "Id";
   }
 }
 

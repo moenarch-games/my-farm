@@ -15,3 +15,5 @@
 /apps/web/public/farm-art/
 /apps/web/crop-evidence/
 /apps/web/public/farm-kits/
+/apps/mobile/assets/farm/
+/apps/mobile/src/farmFiles.generated.ts

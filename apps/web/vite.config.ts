@@ -14,6 +14,8 @@ export default defineConfig({
     __MY_FARM_COMMIT__: JSON.stringify(buildCommit()),
   },
   plugins: [react(), staticWikiRouteEntrypoints()],
+  // The shared scene must draw with the very same React and three.js as the app.
+  resolve: { dedupe: ["react", "react-dom", "three", "@react-three/fiber"] },
   server: {
     allowedHosts: ["castle", "castle.local", "castle.fritz.box"],
     host: "0.0.0.0",

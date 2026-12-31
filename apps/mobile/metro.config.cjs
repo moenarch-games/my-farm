@@ -4,6 +4,9 @@ const { getDefaultConfig } = require("expo/metro-config");
 // Expo configures workspace watch folders and isolated-install resolution itself.
 const config = getDefaultConfig(__dirname);
 
+// The Farm's models, staged by scripts/stage-mobile-art.mjs.
+config.resolver.assetExts.push("glb");
+
 // With isolated installs, workspace packages such as @my-farm/game-scene can get
 // their own copy of a peer-dependent package. A second @react-three/fiber copy
 // has its own React context, so its hooks throw "Hooks can only be used within

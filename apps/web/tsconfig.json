@@ -16,7 +16,9 @@
       "@my-farm/contracts": ["../../packages/contracts/src/index.ts"],
       "@my-farm/game-client": ["../../packages/game-client/src/index.ts"],
       "@my-farm/game-scene": ["../../packages/game-scene/src/index.ts"],
-      "@my-farm/game-scene/*": ["../../packages/game-scene/src/*"],
+      "@my-farm/game-scene/graphics": ["../../packages/game-scene/src/graphics.ts"],
+      "@my-farm/game-scene/icons": ["../../packages/game-scene/src/kit/farmIcons.ts"],
+      "@my-farm/game-scene/platform": ["../../packages/game-scene/src/platform.ts"],
       "@my-farm/game-model": ["../../packages/game-model/src/index.ts"],
       "@my-farm/game-model/*": ["../../packages/game-model/src/*"]
     },

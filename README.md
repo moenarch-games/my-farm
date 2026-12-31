@@ -20,7 +20,7 @@ The server listens on `http://0.0.0.0:8081` by default so it is reachable over t
 
 ## Artwork
 
-The web Farm is drawn with models from [`asset-tooling`](https://github.com/moritzbrantner/asset-tooling). It comes in two ways, both checked by hash before the web build:
+The Farm is drawn with models from [`asset-tooling`](https://github.com/moritzbrantner/asset-tooling). It comes in two ways, both checked by hash before a build:
 
 - **Kits** are downloaded. `scripts/pins/*.pin.json` name a version of a release and the files the app loads; `node scripts/stage-farm-kits.mjs` puts them into `apps/web/public/farm-kits`. `bun run dev:web` and the builds do this by themselves, and Renovate raises the pins.
   - [`toy-farm`](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/toy-farm.md): buildings, machines, animals, crops, goods, furniture, trees, cars and the icon sheet.
@@ -32,7 +32,9 @@ The web Farm is drawn with models from [`asset-tooling`](https://github.com/mori
   bun run verify:art
   ```
 
-`apps/web/src/components/farmKit` loads and moves the kits, `farmScene` says what the Farm's state looks like with them. The models only show the Farm: timestamps, tasks and storage decide everything, and without the kits the Farm stays playable on plain shapes.
+`packages/game-scene` draws the Farm and the house for the web and the phone: `src/kit` moves the kits, `src/farm` and `src/house` say what the Farm's state looks like with them. Each app only tells it how to load files (`src/platform.ts`, called from `farmPlatform` in `apps/web/src/app` and `apps/mobile/src`). The models only show the Farm: timestamps, tasks and storage decide everything.
+
+The phone's JavaScript engine has no WebAssembly and so cannot unpack the kits. `bun run stage:mobile` unpacks the same files at build time into `apps/mobile/assets/farm` (not committed) and lists them for Metro; `dev:mobile`, `mobile:android`, `mobile:ios` and `build:mobile:preview` run it first. It needs the Wheat, Corn and soil from above.
 
 ## Expo Mobile Client
 
@@ -40,6 +42,7 @@ The native mobile client lives in `apps/mobile`. It is an Expo development-build
 
 ```sh
 bun install
+bun run build:art   # once per checkout
 cargo run
 bun run dev:mobile
 ```
@@ -112,4 +115,4 @@ discovery; executing both suites supplies the behavioral evidence.
 - Single local farm.
 - No real-money purchases.
 - No premium currency.
-- Original terminology; the web Farm uses `asset-tooling`'s own models, the mobile Farm still draws plain shapes.
+- Original terminology and own models, the same on the web and the phone.
