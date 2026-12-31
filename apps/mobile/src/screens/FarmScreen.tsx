@@ -493,6 +493,7 @@ function SelectionActions({
                 onPress={() => runStructureMenuItem(item, structureSelection, onSendCommand, onStartMove, onNavigate)}
               />
             ))}
+            {structureSelection.type === "farmhouse" ? <ActionPill label="Enter Farmhouse" onPress={() => onNavigate("house")} /> : null}
           </View>
         </>
       ) : null}
