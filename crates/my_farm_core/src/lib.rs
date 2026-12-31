@@ -14,7 +14,7 @@ pub use concrete_chain::*;
 pub use engine::{
     CommandError, CommandOutcome, FARM_SHOP_ITEM_TYPE_CAPACITY, FarmCommand, FarmEvent,
     StructureTarget, SweepHarvestMode, apply_elapsed, available_farm_shop_stock_quantity,
-    ensure_delivery_orders, farm_shop_sale_chance_bps, projected_farm_shop_item_ids,
+    ensure_delivery_orders, farm_shop_sale_chance_bps, projected_farm_shop_item_ids, rebase_clock,
     reserved_farm_shop_stock_pickups,
 };
 pub use state::*;

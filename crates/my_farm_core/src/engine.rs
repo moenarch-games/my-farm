@@ -329,12 +329,31 @@ pub struct CommandOutcome {
     pub error: Option<CommandError>,
 }
 
+/// Settles what "now" is for a Farm. This is the only place a clock reading is compared with
+/// the save; elapsed time, Commands and the server tick all pass through it (Atlas 5.1.2).
+///
+/// A reading behind `last_update_ms` means the clock moved back (a correction, a manual
+/// change, a save from a machine that is ahead), not that Farm time ran backward. Every saved
+/// timestamp then shifts back by the difference: each remaining duration is kept and the Farm
+/// continues from `now_ms`. Returns whether it shifted. A caller that stores Farms must then
+/// save, because the shifted Farm depends on when the clock was first seen behind.
+pub fn rebase_clock(farm: &mut FarmState, now_ms: i64) -> bool {
+    let behind_ms = farm.last_update_ms.saturating_sub(now_ms);
+    if behind_ms <= 0 {
+        return false;
+    }
+    farm.shift_timestamps(behind_ms.saturating_neg());
+    farm.last_update_ms = now_ms;
+    true
+}
+
 pub fn apply_elapsed(
     farm: &mut FarmState,
     catalog: &CatalogDocument,
     now_ms: i64,
 ) -> Vec<FarmEvent> {
-    if now_ms <= farm.last_update_ms {
+    rebase_clock(farm, now_ms);
+    if now_ms == farm.last_update_ms {
         return Vec::new();
     }
     let previous_level = farm.level;
