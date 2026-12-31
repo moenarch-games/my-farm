@@ -48,7 +48,9 @@ async function plainKitModel(file) {
       if (!mesh) continue;
       const matrix = node.getWorldMatrix();
       for (const primitive of mesh.listPrimitives()) {
-        const position = primitive.getAttribute("POSITION");
+        // Pieces may share their positions, each under its own matrix.
+        const position = primitive.getAttribute("POSITION").clone();
+        primitive.setAttribute("POSITION", position);
         const point = [0, 0, 0];
         for (let index = 0; index < position.getCount(); index += 1) {
           position.getElement(index, point);
@@ -57,6 +59,7 @@ async function plainKitModel(file) {
       }
       node.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     }
+    await document.transform(prune({ keepLeaves: true, keepAttributes: true, keepExtras: true }));
   }
   dropExtensions(document, ["EXT_meshopt_compression", "KHR_texture_basisu"]);
   return io.writeBinary(document);

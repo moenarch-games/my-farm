@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { Matrix4, type Mesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 // `bun run stage:mobile` makes these files; CI does it before it runs the tests.
@@ -16,10 +17,25 @@ test.skipIf(models.length === 0)("every model of the phone opens without an unpa
   }
 });
 
-test.skipIf(models.length === 0)("still pieces are in metres already, so that the phone need not compute them", async () => {
-  const pieces = await readFile(path.join(assets, "farm-kits/toy-farm/toy-farm.pieces.glb"));
-  const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(pieces).buffer, "");
-  scene.updateMatrixWorld(true);
-  const barn = scene.getObjectByName("barn-0");
-  expect(barn?.matrixWorld.toArray()).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+test.skipIf(models.length === 0)("every still piece is in metres already and as large as the kit says", async () => {
+  const kit = path.join(assets, "farm-kits/toy-farm");
+  const { pieces } = JSON.parse(await readFile(path.join(kit, "toy-farm.descriptor.json"), "utf8")) as {
+    pieces: Record<string, { bounds: { min: number[]; max: number[] } }>;
+  };
+  let checked = 0;
+  for (const file of ["toy-farm.pieces.glb", "toy-farm.home.glb"]) {
+    const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(await readFile(path.join(kit, file))).buffer, "");
+    scene.updateMatrixWorld(true);
+    scene.traverse((node) => {
+      if (!(node as Mesh).isMesh) return;
+      expect(node.matrixWorld.equals(new Matrix4())).toBe(true);
+      const { geometry } = node as Mesh;
+      geometry.computeBoundingBox();
+      const { min, max } = pieces[node.name].bounds;
+      const found = [...geometry.boundingBox!.min.toArray(), ...geometry.boundingBox!.max.toArray()];
+      [...min, ...max].forEach((edge, index) => expect(Math.abs(found[index] - edge), `${node.name} ${index}`).toBeLessThan(0.02));
+      checked += 1;
+    });
+  }
+  expect(checked).toBeGreaterThan(100);
 });
