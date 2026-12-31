@@ -3,7 +3,7 @@ import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { farmKitUrl, kitJson, kitLoader } from "./pieces";
 
-// Farm Residents: two people of asset-tooling's `toy-people` kit with its movements and tools.
+// Farm Residents: two people of kit-characters' `toy-people` kit with its movements and tools.
 
 const RELEASE = "toy-people";
 const file = (name: string) => `toy-people.${name}`;

@@ -24,7 +24,7 @@ The web Farm is drawn with models from [`asset-tooling`](https://github.com/mori
 
 - **Kits** are downloaded. `scripts/pins/*.pin.json` name a version of a release and the files the app loads; `node scripts/stage-farm-kits.mjs` puts them into `apps/web/public/farm-kits`. `bun run dev:web` and the builds do this by themselves, and Renovate raises the pins.
   - [`toy-farm`](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/toy-farm.md): buildings, machines, animals, crops, goods, furniture, trees, cars and the icon sheet.
-  - [`toy-people`](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/toy-people.md): Farm Residents with their movements and tools.
+  - [`toy-people`](https://github.com/moenarch-games/kit-characters/blob/main/kits/toy-people.md): Farm Residents with their movements and tools.
 - **Wheat, Corn, the soil and the harvest effects** are built from the commit in `scripts/farm-art-source.json`. For a fresh checkout do this once **before** starting the app:
 
   ```sh
