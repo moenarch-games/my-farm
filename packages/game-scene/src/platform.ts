@@ -5,7 +5,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 // What a browser and a phone do differently. Everything else of the Farm's picture is the same code.
 
 /** A file the Farm is drawn with, for example `farm-kits/toy-farm/toy-farm.pieces.glb`. */
-export type FarmFile = `farm-kits/${string}` | `farm-art/${string}`;
+export type FarmFile = `farm-kits/${string}`;
 
 export type FarmPlatform = {
   model(file: FarmFile): Promise<GLTF>;

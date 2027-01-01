@@ -2441,7 +2441,7 @@ h2 {
   content: none;
 }
 
-/* One cell of the icon sheet that asset-tooling renders from the models of the Farm (farmIcons.ts). */
+/* One cell of the icon sheet rendered from the models of the Farm (farmIcons.ts). */
 .farm-picture {
   display: block;
   width: 100%;

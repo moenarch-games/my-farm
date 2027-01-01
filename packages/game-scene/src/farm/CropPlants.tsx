@@ -9,7 +9,7 @@ import { CROP_LAYOUTS, cropWindRotation } from "./cropPresentation";
 const models = new Map<string, Promise<GLTF>>();
 function loadCrop(file: string) {
   let model = models.get(file);
-  if (!model) models.set(file, (model = farmPlatform().model(`farm-art/${file}`)));
+  if (!model) models.set(file, (model = farmPlatform().model(`farm-kits/farm-art/${file}`)));
   return model;
 }
 

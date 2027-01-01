@@ -1,0 +1,10 @@
+{
+  "kit": "farm-art",
+  "recipe": {
+    "asset-tooling/adapters/blender/wheat.py": "27054d6952272bcb73673ad53dc5c8148a23c9146c6a328c1c3c76cf3564d6ed",
+    "asset-tooling/adapters/blender/corn.py": "483d908bb4312d06192e5ff9dd60ad89e40117b0513ea24ce0bcf12008b8f92c",
+    "blenderVersion": "5.2.2",
+    "kits/tilled-soil.ts": "ff186ee54c162feccf0ac2ea4ba8bd27b9d205e5eb65fbdd2161b86c7adb6a22"
+  },
+  "provenance": "procedural: original scripted geometry, pictures and sounds, no third-party assets"
+}

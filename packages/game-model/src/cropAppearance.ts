@@ -1,6 +1,6 @@
 import type { FieldPlot } from "@my-farm/contracts";
 
-// Crops with generated asset-tooling art. Others keep the procedural fallback.
+// Crops with models of the `farm-art` kit. Others keep the procedural fallback.
 export type GeneratedCrop = "wheat" | "corn";
 export type CropStage = "early" | "mature" | "ready";
 export type CropAppearance = { crop: GeneratedCrop; stage: CropStage };

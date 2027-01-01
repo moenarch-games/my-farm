@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "kit": "ui.reward-pulse",
+  "intensity": "subtle",
+  "kitSha256": "3875a874ef3131cfb6554fcedf7490b8c07ebc6a00b332ba2b11f20cb7194e9f",
+  "atlasSha256": "1d743f0c235d737972be06cf5ba14dce605bd981461fc4631e288077be893b6b",
+  "concurrency": {
+    "maxActive": 2,
+    "overflow": "replace-oldest"
+  },
+  "endMs": 420,
+  "audio": {
+    "file": "ui.reward-pulse.subtle.wav",
+    "onsetMs": 0,
+    "durationMs": 290
+  },
+  "visual": {
+    "file": "ui.reward-pulse.subtle.atlas.png",
+    "reducedMotionFile": "ui.reward-pulse.subtle.reduced-motion.png",
+    "onsetMs": 0,
+    "width": 210,
+    "height": 43,
+    "frames": [
+      {
+        "timeMs": 0,
+        "durationMs": 40,
+        "empty": true,
+        "rect": {
+          "height": 1,
+          "width": 1,
+          "x": 3,
+          "y": 3
+        },
+        "trimOffset": {
+          "x": 0,
+          "y": 0
+        },
+        "sourceSize": {
+          "height": 48,
+          "width": 64
+        }
+      },
+      {
+        "timeMs": 40,
+        "durationMs": 40,
+        "empty": false,
+        "rect": {
+          "height": 19,
+          "width": 19,
+          "x": 10,
+          "y": 3
+        },
+        "trimOffset": {
+          "x": 23,
+          "y": 15
+        },
+        "sourceSize": {
+          "height": 48,
+          "width": 64
+        }
+      },
+      {
+        "timeMs": 80,
+        "durationMs": 60,
+        "empty": false,
+        "rect": {
+          "height": 25,
+          "width": 25,
+          "x": 35,
+          "y": 3
+        },
+        "trimOffset": {
+          "x": 20,
+          "y": 12
+        },
+        "sourceSize": {
+          "height": 48,
+          "width": 64
+        }
+      },
+      {
+        "timeMs": 140,
+        "durationMs": 80,
+        "empty": false,
+        "rect": {
+          "height": 31,
+          "width": 31,
+          "x": 66,
+          "y": 3
+        },
+        "trimOffset": {
+          "x": 17,
+          "y": 9
+        },
+        "sourceSize": {
+          "height": 48,
+          "width": 64
+        }
+      },
+      {
+        "timeMs": 220,
+        "durationMs": 120,
+        "empty": false,
+        "rect": {
+          "height": 37,
+          "width": 37,
+          "x": 103,
+          "y": 3
+        },
+        "trimOffset": {
+          "x": 14,
+          "y": 6
+        },
+        "sourceSize": {
+          "height": 48,
+          "width": 64
+        }
+      },
+      {
+        "timeMs": 340,
+        "durationMs": 80,
+        "empty": true,
+        "rect": {
+          "height": 1,
+          "width": 1,
+          "x": 146,
+          "y": 3
+        },
+        "trimOffset": {
+          "x": 0,
+          "y": 0
+        },
+        "sourceSize": {
+          "height": 48,
+          "width": 64
+        }
+      }
+    ]
+  }
+}

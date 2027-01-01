@@ -11,5 +11,6 @@
     "toy-people.person.farm-man.default.glb",
     "toy-people.person.farm-woman.default.glb",
     "toy-people.props.lod1.glb"
-  ]
+  ],
+  "into": "apps/web/public/farm-kits/toy-people"
 }

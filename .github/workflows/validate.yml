@@ -23,14 +23,12 @@ concurrency:
 
 jobs:
   # The shared builder identifies artifacts by source SHA. Use the last commit
-  # that changed each generator's actual inputs, not every unrelated app commit.
-  # Preserve the exact source and verified-receipt contract in both producers.
-  resolve-farm-art-source:
-    name: Resolve pinned artwork revision
+  # that changed the WASM's actual inputs, not every unrelated app commit.
+  resolve-wasm-source:
+    name: Resolve WASM revision
     runs-on: ubuntu-latest
     outputs:
       source_sha: ${{ steps.revision.outputs.source_sha }}
-      wasm_source_sha: ${{ steps.revision.outputs.wasm_source_sha }}
       docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - name: Checkout exact source with history
@@ -56,23 +54,11 @@ jobs:
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve artwork input revision
+      - name: Resolve WASM input revision
         id: revision
         if: steps.scope.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
-          art_inputs=(
-            scripts/farm-art-source.json
-            scripts/build-farm-art.sh
-            scripts/stage-farm-art.mjs
-            scripts/verify-farm-art.mjs
-          )
-          source_sha="$(git log --first-parent -1 --format=%H -- "${art_inputs[@]}")"
-          test -n "$source_sha"
-          # Never reuse earlier assets if their generator inputs differ from this head.
-          git diff --quiet "$source_sha" HEAD -- "${art_inputs[@]}"
-          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
-
           # WASM compiles my_farm_core and my_farm_wasm, using the root Rust
           # manifests/lockfile and the root Bun build script. Keep toolchain
           # settings in the input closure if they are introduced later.
@@ -86,44 +72,23 @@ jobs:
             rust-toolchain
             rust-toolchain.toml
           )
-          wasm_source_sha="$(git log --first-parent -1 --format=%H -- "${wasm_inputs[@]}")"
-          test -n "$wasm_source_sha"
+          source_sha="$(git log --first-parent -1 --format=%H -- "${wasm_inputs[@]}")"
+          test -n "$source_sha"
           # Do not reuse a historical build if even one WASM input differs.
-          git diff --quiet "$wasm_source_sha" HEAD -- "${wasm_inputs[@]}"
-          echo "wasm_source_sha=$wasm_source_sha" >> "$GITHUB_OUTPUT"
-
-  build-farm-art:
-    if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
-    name: Build pinned Crop art
-    needs: resolve-farm-art-source
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-    uses: moritzbrantner/reusable-workflows/.github/workflows/build-artifact.yml@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
-    with:
-      source_sha: ${{ needs.resolve-farm-art-source.outputs.source_sha }}
-      artifact_key: my-farm-crop-art-v1
-      bun_version: latest
-      use_environment_v1: false
-      setup_command: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      build_command: bash scripts/build-farm-art.sh
-      artifact_paths: apps/web/public/farm-art
-      reuse_across_runs: true
-      artifact_retention_days: 7
-      timeout_minutes: 45
+          git diff --quiet "$source_sha" HEAD -- "${wasm_inputs[@]}"
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
 
   build-wasm-demo:
-    if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
+    if: needs.resolve-wasm-source.outputs.docs_only != 'true'
     name: Build or reuse WASM demo
-    needs: resolve-farm-art-source
+    needs: resolve-wasm-source
     permissions:
       actions: read
       contents: read
       packages: read
     uses: moritzbrantner/reusable-workflows/.github/workflows/build-artifact.yml@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
     with:
-      source_sha: ${{ needs.resolve-farm-art-source.outputs.wasm_source_sha }}
+      source_sha: ${{ needs.resolve-wasm-source.outputs.source_sha }}
       artifact_key: my-farm-wasm-demo-v1
       bun_version: latest
       rust_toolchain: stable
@@ -154,8 +119,8 @@ jobs:
       timeout_minutes: 30
 
   validate-core:
-    if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
-    needs: resolve-farm-art-source
+    if: needs.resolve-wasm-source.outputs.docs_only != 'true'
+    needs: resolve-wasm-source
     name: Core validation
     runs-on: ubuntu-latest
     steps:
@@ -206,15 +171,10 @@ jobs:
         run: bun run test:crop-art
 
   validate-mobile:
-    if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
+    if: needs.resolve-wasm-source.outputs.docs_only != 'true'
     name: Mobile validation
-    needs:
-      - resolve-farm-art-source
-      - build-farm-art
+    needs: resolve-wasm-source
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -228,25 +188,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Consume verified generated Wheat artwork
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
-        with:
-          producer_run_id: ${{ needs.build-farm-art.outputs.producer_run_id }}
-          receipt_artifact_name: ${{ needs.build-farm-art.outputs.receipt_artifact_name }}
-          artifact_name: ${{ needs.build-farm-art.outputs.artifact_name }}
-          artifact_digest: ${{ needs.build-farm-art.outputs.artifact_digest }}
-          source_sha: ${{ needs.build-farm-art.outputs.source_sha }}
-          artifact_key: ${{ needs.build-farm-art.outputs.artifact_key }}
-          identity_digest: ${{ needs.build-farm-art.outputs.identity_digest }}
-          destination_path: .artifacts/my-farm-art
-          github_token: ${{ github.token }}
-
-      - name: Stage generated Wheat artwork
-        run: |
-          mkdir -p apps/web/public/farm-art
-          cp -R .artifacts/my-farm-art/. apps/web/public/farm-art/
-          node scripts/verify-farm-art.mjs
 
       # The phone cannot unpack the web's files, so it brings along its own, made from them.
       - name: Stage the phone's artwork
@@ -272,11 +213,10 @@ jobs:
           bunx expo export --platform ios --output-dir "$RUNNER_TEMP/mobile-export-ios"
 
   validate-web:
-    if: needs.resolve-farm-art-source.outputs.docs_only != 'true'
+    if: needs.resolve-wasm-source.outputs.docs_only != 'true'
     name: Web validation
     needs:
-      - resolve-farm-art-source
-      - build-farm-art
+      - resolve-wasm-source
       - build-wasm-demo
     runs-on: ubuntu-latest
     permissions:
@@ -314,25 +254,6 @@ jobs:
           rm -rf apps/web/src/generated/my_farm_wasm
           mkdir -p apps/web/src/generated/my_farm_wasm
           cp -R .artifacts/my-farm-wasm/. apps/web/src/generated/my_farm_wasm
-
-      - name: Consume verified generated Wheat artwork
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
-        with:
-          producer_run_id: ${{ needs.build-farm-art.outputs.producer_run_id }}
-          receipt_artifact_name: ${{ needs.build-farm-art.outputs.receipt_artifact_name }}
-          artifact_name: ${{ needs.build-farm-art.outputs.artifact_name }}
-          artifact_digest: ${{ needs.build-farm-art.outputs.artifact_digest }}
-          source_sha: ${{ needs.build-farm-art.outputs.source_sha }}
-          artifact_key: ${{ needs.build-farm-art.outputs.artifact_key }}
-          identity_digest: ${{ needs.build-farm-art.outputs.identity_digest }}
-          destination_path: .artifacts/my-farm-art
-          github_token: ${{ github.token }}
-
-      - name: Stage generated Wheat artwork
-        run: |
-          mkdir -p apps/web/public/farm-art
-          cp -R .artifacts/my-farm-art/. apps/web/public/farm-art/
-          node scripts/verify-farm-art.mjs
 
       # PRs target the public Pages runtime; main also verifies the server web build.
       # The main Pages artifact is built independently by pages-build.
@@ -378,21 +299,20 @@ jobs:
   validate:
     name: ${{ github.event_name == 'pull_request' && 'merge-ready' || 'validation-summary' }}
     if: ${{ always() }}
-    needs: [resolve-farm-art-source, build-farm-art, build-wasm-demo, validate-core, validate-mobile, validate-web]
+    needs: [resolve-wasm-source, build-wasm-demo, validate-core, validate-mobile, validate-web]
     runs-on: ubuntu-latest
     steps:
       - uses: moritzbrantner/reusable-workflows/.github/actions/merge-ready@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
         with:
           needs: ${{ toJSON(needs) }}
-          required: '["resolve-farm-art-source","build-farm-art","build-wasm-demo","validate-core","validate-mobile","validate-web"]'
-          allow-skipped: ${{ needs.resolve-farm-art-source.outputs.docs_only == 'true' && '["build-farm-art","build-wasm-demo","validate-core","validate-mobile","validate-web"]' || '[]' }}
+          required: '["resolve-wasm-source","build-wasm-demo","validate-core","validate-mobile","validate-web"]'
+          allow-skipped: ${{ needs.resolve-wasm-source.outputs.docs_only == 'true' && '["build-wasm-demo","validate-core","validate-mobile","validate-web"]' || '[]' }}
 
   pages-build:
     name: Build Pages from verified WASM
     if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     needs:
       - build-wasm-demo
-      - build-farm-art
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -430,25 +350,6 @@ jobs:
           rm -rf apps/web/src/generated/my_farm_wasm
           mkdir -p apps/web/src/generated/my_farm_wasm
           cp -R .artifacts/my-farm-wasm/. apps/web/src/generated/my_farm_wasm
-
-      - name: Consume verified generated Wheat artwork
-        uses: moritzbrantner/reusable-workflows/.github/actions/consume-build-artifact@805e17fed9fd6ebe1fbe22a818bfc7c9209b735f # main
-        with:
-          producer_run_id: ${{ needs.build-farm-art.outputs.producer_run_id }}
-          receipt_artifact_name: ${{ needs.build-farm-art.outputs.receipt_artifact_name }}
-          artifact_name: ${{ needs.build-farm-art.outputs.artifact_name }}
-          artifact_digest: ${{ needs.build-farm-art.outputs.artifact_digest }}
-          source_sha: ${{ needs.build-farm-art.outputs.source_sha }}
-          artifact_key: ${{ needs.build-farm-art.outputs.artifact_key }}
-          identity_digest: ${{ needs.build-farm-art.outputs.identity_digest }}
-          destination_path: .artifacts/my-farm-art
-          github_token: ${{ github.token }}
-
-      - name: Stage generated Wheat artwork
-        run: |
-          mkdir -p apps/web/public/farm-art
-          cp -R .artifacts/my-farm-art/. apps/web/public/farm-art/
-          node scripts/verify-farm-art.mjs
 
       - name: Build Pages demo without recompiling WASM
         run: bun run build:pages:prepared

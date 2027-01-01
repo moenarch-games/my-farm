@@ -9,9 +9,9 @@ import {
 } from "three";
 import { farmPlatform, type FarmFile } from "../platform";
 
-// asset-tooling's `toy-farm` kit: every building, crop, good, tree and piece of furniture is a node
+// The `toy-farm` kit: every building, crop, good, tree and piece of furniture is a node
 // of one of two files, on one untextured material whose colour lies in the vertices. The files are
-// pinned in scripts/pins and staged by scripts/stage-farm-kits.mjs.
+// in assets/kits/toy-farm, built by kits/toy-farm.ts.
 
 export type Point = [number, number, number];
 

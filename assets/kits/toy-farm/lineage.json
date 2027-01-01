@@ -1,0 +1,150 @@
+{
+  "kit": "toy-farm",
+  "descriptor": {
+    "schemaVersion": 1,
+    "kind": "toy-farm-descriptor",
+    "mediaType": "application/json",
+    "sha256": "99fe1997c8d322d92d1311e5f82acdd03036dc387bc38eac7c33c1b70255a9ac",
+    "byteLength": 16913,
+    "metadata": {}
+  },
+  "pieces": {
+    "schemaVersion": 1,
+    "kind": "scene",
+    "mediaType": "model/gltf-binary",
+    "sha256": "4bf53bc05914f5bdfbf7561e65eb341e6c5e90578729e5da60f8b545fac7d232",
+    "byteLength": 3147324,
+    "metadata": {
+      "coordinateSystem": "right-handed-y-up",
+      "operation": "scene.import.gltf",
+      "operationVersion": "2",
+      "profile": "gltf-core-production-v1",
+      "resourceSha256s": [],
+      "sourceSha256": "8b71794b55ce3ce01d21094472c58c1ab7412fe15b8cbaa8754b99ff9955a9c2",
+      "unit": "meter"
+    }
+  },
+  "animals": {
+    "cow": {
+      "schemaVersion": 1,
+      "kind": "scene",
+      "mediaType": "model/gltf-binary",
+      "sha256": "4890691ba3f264ddde74410edf02c1869ed286687b26ced693175ca58a083270",
+      "byteLength": 667672,
+      "metadata": {
+        "coordinateSystem": "right-handed-y-up",
+        "operation": "scene.import.gltf",
+        "operationVersion": "2",
+        "profile": "gltf-core-production-v1",
+        "resourceSha256s": [],
+        "sourceSha256": "7a0b075c01de17b221a25d86e9d32e731685648edc65b70c6778030e381864bd",
+        "unit": "meter"
+      }
+    },
+    "calf": {
+      "schemaVersion": 1,
+      "kind": "scene",
+      "mediaType": "model/gltf-binary",
+      "sha256": "0bf652350c92a1acbc95022eb54e43c7fcac5c1e0b5f3c251726cae1f6c23b87",
+      "byteLength": 556340,
+      "metadata": {
+        "coordinateSystem": "right-handed-y-up",
+        "operation": "scene.import.gltf",
+        "operationVersion": "2",
+        "profile": "gltf-core-production-v1",
+        "resourceSha256s": [],
+        "sourceSha256": "959a0794ccf24eb5566d36e203b22d78d9b430e6fedd6de837936b17433741b9",
+        "unit": "meter"
+      }
+    },
+    "dog": {
+      "schemaVersion": 1,
+      "kind": "scene",
+      "mediaType": "model/gltf-binary",
+      "sha256": "6f3362cd5480b26b7bbcf44ee31063e46c8e08d6438cad42dce1b335291cc871",
+      "byteLength": 731536,
+      "metadata": {
+        "coordinateSystem": "right-handed-y-up",
+        "operation": "scene.import.gltf",
+        "operationVersion": "2",
+        "profile": "gltf-core-production-v1",
+        "resourceSha256s": [],
+        "sourceSha256": "f89d86df28dcd13bb72a2a4226f7353dd61cb1c1f0ae90f2cdae99b91c6dc5c5",
+        "unit": "meter"
+      }
+    },
+    "cat": {
+      "schemaVersion": 1,
+      "kind": "scene",
+      "mediaType": "model/gltf-binary",
+      "sha256": "5e5bc4aa0158a84265bb197aa998b4d29838fcfb5af70664509db41996d60a4c",
+      "byteLength": 733660,
+      "metadata": {
+        "coordinateSystem": "right-handed-y-up",
+        "operation": "scene.import.gltf",
+        "operationVersion": "2",
+        "profile": "gltf-core-production-v1",
+        "resourceSha256s": [],
+        "sourceSha256": "708841f59ddf95dd9c752e512ceadf934c30a2e93e5541bbcc806d62ade17f18",
+        "unit": "meter"
+      }
+    },
+    "hen": {
+      "schemaVersion": 1,
+      "kind": "scene",
+      "mediaType": "model/gltf-binary",
+      "sha256": "91a7a240ebc56f61adb687d17330ab5346f808462dda5df7edc13403e955206a",
+      "byteLength": 445900,
+      "metadata": {
+        "coordinateSystem": "right-handed-y-up",
+        "operation": "scene.import.gltf",
+        "operationVersion": "2",
+        "profile": "gltf-core-production-v1",
+        "resourceSha256s": [],
+        "sourceSha256": "15e02cff5ea83f4a377b709ecdfddbdb1c950af46b75e3d7c2fb5837242c9751",
+        "unit": "meter"
+      }
+    },
+    "chick": {
+      "schemaVersion": 1,
+      "kind": "scene",
+      "mediaType": "model/gltf-binary",
+      "sha256": "b4e7289912c279fc8bcb944f1ad31ff66d759ca168fed70714b47aac2b731eaa",
+      "byteLength": 346992,
+      "metadata": {
+        "coordinateSystem": "right-handed-y-up",
+        "operation": "scene.import.gltf",
+        "operationVersion": "2",
+        "profile": "gltf-core-production-v1",
+        "resourceSha256s": [],
+        "sourceSha256": "9e758e0d0c3c8c35d55bfcfcda46732ec54a4b5962c1dc9b0a6ac32226a0fd6e",
+        "unit": "meter"
+      }
+    }
+  },
+  "recipe": {
+    "kits/recipes/toy_farm.py": "4aeb8cfe8b52f68ed65384e70f8f4576974404f3c41a5399e1dffe2eb1aa259e",
+    "kits/recipes/raid_settlement_shapes.py": "ddfd815c0aa0b591aaafbbf3bb36813cb5c5f1ca036d737a9b0763a2f28dd3da",
+    "kits/recipes/toy_farm_goods.py": "e96541b9b6a31f4f5972d7076d8a4eff2e344abd14ef67331c401fcd032695c0",
+    "asset-tooling/adapters/blender/farm_structures.py": "230e08c60c1ea88b1f600a4693073426a4b4ac123fcddee7455dae7971d0ea84",
+    "kits/recipes/toy_animals.py": "fd9a02c2b82dc1fc7f1388927644e01b1ed5ab2fbfc862eed1c07cc49ecd1420",
+    "asset-tooling/adapters/blender/animal_rig.py": "b10d12137607c42f6ef43bb30462b150e5695d5bd544f2042b6654c1c9b13fdf",
+    "asset-tooling/adapters/blender/animal_clips.py": "615b54f08284678a5d720477491bed241971cbee2432c9f5b211d5dc501c33ee",
+    "asset-tooling/adapters/blender/animal_behaviours.py": "521b33fcda2ffa6a0fb53b4b56bb46f06d12b5d6d61a7249f4ff8b0b72cf679f",
+    "asset-tooling/adapters/blender/animal_birds.py": "e617f512c8c9e68fc2dc00c8a476c33fb3a8b2c2f614358db092f4ab41d7793c",
+    "asset-tooling/adapters/blender/animal-gaits.json": "10c465aeed80cfa76ad9a3f19574cfb4a422fec8d7acd59aae88a22039ff7784",
+    "blenderVersion": "5.3.0"
+  },
+  "downloads": {
+    "toy-farm.icons.webp": 142812,
+    "toy-farm.pieces.glb": 895364,
+    "toy-farm.home.glb": 142080,
+    "toy-farm.animal.cow.glb": 328776,
+    "toy-farm.animal.calf.glb": 304420,
+    "toy-farm.animal.dog.glb": 402556,
+    "toy-farm.animal.cat.glb": 391144,
+    "toy-farm.animal.hen.glb": 220064,
+    "toy-farm.animal.chick.glb": 200036
+  },
+  "provenance": "procedural: original scripted geometry and clips, no imported meshes, no third-party assets, no textures"
+}

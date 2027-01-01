@@ -1,6 +1,6 @@
-// The icon sheet of asset-tooling's `toy-farm` kit: 128 px pictures rendered from the Farm's own
+// The icon sheet of the `toy-farm` kit: 128 px pictures rendered from the Farm's own
 // models. The cells are written out here, so that a list needs no download to know its picture;
-// the web's crop-art test holds them against the pinned kit's descriptor.
+// the web's crop-art test holds them against the kit's descriptor.
 export const ICON_COLUMNS = 8;
 const SHEET = [
   "item-wheat", "item-corn", "item-soybean", "item-carrot", "item-potato", "item-tomato", "item-chicken_feed", "item-cow_feed",

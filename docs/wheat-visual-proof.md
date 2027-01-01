@@ -38,11 +38,8 @@ before the original merge. The deployed URL now reflects subsequent Pages deploy
 from the genuine WASM runtime; its fixed-time fixture alters only saved
 Crop timestamps and uses actual Resident Task execution for harvest/deposit.
 
-Build locally with `bun run build:art` (requires Bun, ffmpeg and network access for
-**build-time** source acquisition and pinned Blender). Then
-`bun run test:crop-art`, `bun run build:pages` and
-`bun run test:e2e:pages-demo`. `bun run verify:art` checks file integrity
-independently of the generator source directory.
+The models are committed now (`kits/farm-art.md`). Build locally with `bun run test:crop-art`, `bun run build:pages` and
+`bun run test:e2e:pages-demo`.
 
 **Gate for #148:** evaluate generated soil readability, young-vs-mature Wheat
 silhouettes, mobile field size, and icon coherence using the actual captures.

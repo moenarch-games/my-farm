@@ -31,7 +31,7 @@ const INTENSITY = "subtle";
 const BOARD_ORIGIN = -(FARM_GRID_SIZE - 1) / 2;
 const SPRITE_SCALE = 1.5;
 const UNRENDERED_GRACE_MS = 5_000;
-const farmArt = (file: string) => `${import.meta.env.BASE_URL}farm-art/${file}`;
+const farmArt = (file: string) => `${import.meta.env.BASE_URL}farm-kits/farm-art/${file}`;
 
 let sequencesPromise: Promise<Partial<Record<FeedbackKitName, FeedbackSequence>>> | null = null;
 function loadSequences() {

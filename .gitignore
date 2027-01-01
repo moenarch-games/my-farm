@@ -12,7 +12,6 @@
 *.sqlite-shm
 *.sqlite-wal
 /.artifacts/
-/apps/web/public/farm-art/
 /apps/web/crop-evidence/
 /apps/web/public/farm-kits/
 /apps/mobile/assets/farm/

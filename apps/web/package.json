@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cd ../.. && node scripts/stage-farm-kits.mjs && bun run build:wasm-demo && cd apps/web && vite --port 5176",
+    "dev": "cd ../.. && bun run stage:web && bun run build:wasm-demo && cd apps/web && vite --port 5176",
     "build": "cd ../.. && bun run build:wasm-demo && cd apps/web && bun run build:prepared",
     "preview": "vite preview --port 4174",
     "storybook": "storybook dev -p 6006 --no-open",
@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "test:e2e:pages-demo": "playwright test -c playwright.pages-demo.config.ts",
     "test:storybook": "NODE_BIN=\"$(dirname \"$(command -v npm)\")/node\"; \"$NODE_BIN\" ./node_modules/vitest/vitest.mjs --project=storybook --run",
-    "build:prepared": "node ../../scripts/verify-farm-art.mjs && node ../../scripts/stage-farm-kits.mjs && tsc --noEmit && vite build"
+    "build:prepared": "(cd ../.. && bun run stage:web) && tsc --noEmit && vite build"
   },
   "dependencies": {
     "@my-farm/contracts": "workspace:*",
