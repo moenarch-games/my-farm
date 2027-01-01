@@ -5,7 +5,7 @@ import type { CropStage, GeneratedCrop } from "@my-farm/game-model";
 export type CropLayout = {
   positions: ReadonlyArray<readonly [number, number, number]>;
   scale: Record<CropStage, number>;
-  /** Packaged asset-tooling stage file used for each authoritative stage. */
+  /** File of the `farm-art` kit used for each authoritative stage. */
   model: Record<CropStage, string>;
 };
 

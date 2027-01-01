@@ -1,0 +1,4 @@
+# Built by kits/*.ts.
+/assets/kits/** -text -diff linguist-generated
+# A pin is written by hand and by Renovate: its diff is read.
+/assets/kits/*.pin.json text diff -linguist-generated

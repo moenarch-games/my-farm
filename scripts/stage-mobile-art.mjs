@@ -6,7 +6,7 @@
 // Metro only bundles files that are named in the code, so this also writes the list of them,
 // apps/mobile/src/farmFiles.generated.ts. Run it before the app is started or built:
 //
-//   node scripts/stage-mobile-art.mjs
+//   bun run stage:mobile
 import { Buffer } from "node:buffer";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -18,15 +18,11 @@ import { dequantize, flatten, join, prune } from "@gltf-transform/functions";
 import { MeshoptDecoder } from "meshoptimizer";
 import sharp from "sharp";
 
-await import("./stage-farm-kits.mjs");
-await import("./verify-farm-art.mjs");
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const from = path.join(root, "apps/web/public");
 const to = path.join(root, "apps/mobile/assets/farm");
 /** People are small on a phone: half the web's picture of them is plenty. */
 const ATLAS_WIDTH = 1024;
-const ART = ["wheat-early.glb", "wheat-mature-straw.glb", "corn-early.glb", "corn-mature-straw.glb", ...["color", "normal", "roughness"].map((channel) => `soil-tilled-shallow-${channel}.png`)];
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder }).setVertexLayout(VertexLayout.SEPARATE);
@@ -133,6 +129,7 @@ async function stage(file, bytes) {
 
 await rm(to, { recursive: true, force: true });
 for (const release of (await readdir(path.join(from, "farm-kits"))).sort()) {
+  if (release === "farm-art") continue;
   for (const file of (await readdir(path.join(from, "farm-kits", release))).filter((name) => !name.startsWith(".")).sort()) {
     const source = path.join(from, "farm-kits", release, file);
     const bytes = await readFile(source);
@@ -143,9 +140,11 @@ for (const release of (await readdir(path.join(from, "farm-kits"))).sort()) {
     else await stage(name, Buffer.from(JSON.stringify(JSON.parse(bytes.toString("utf8")))));
   }
 }
-for (const file of ART) {
-  const bytes = await readFile(path.join(from, "farm-art", file));
-  await stage(`farm-art/${file}`, file.endsWith(".glb") ? await plainCrop(bytes) : bytes);
+// Of the farm art the phone shows the Crops and the soil; it has no harvest effects.
+for (const file of (await readdir(path.join(from, "farm-kits/farm-art"))).sort()) {
+  const bytes = await readFile(path.join(from, "farm-kits/farm-art", file));
+  if (file.endsWith(".glb")) await stage(`farm-kits/farm-art/${file}`, await plainCrop(bytes));
+  else if (file.startsWith("soil-")) await stage(`farm-kits/farm-art/${file}`, bytes);
 }
 
 const list = staged.map(([file]) => `  ${JSON.stringify(file)}: require(${JSON.stringify(`../assets/farm/${file}`)}),`);

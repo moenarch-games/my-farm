@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { FARM_ICONS, ICON_COLUMNS, ICON_ROWS, iconCell } from "../../../packages/game-scene/src/kit/farmIcons";
@@ -95,36 +95,24 @@ async function waitForGeneratedArt(page: Page, name: string) {
   name), { timeout: 15_000 }).toBe(true);
 }
 
-test("published asset-tooling Crops and soil are actual pinned web resources", async ({ request }) => {
-  const manifest = await request.get("/farm-art/manifest.json");
-  expect(manifest.ok()).toBe(true);
-  const data = await manifest.json();
-  expect(data.assetToolingCommit).toBe("98e6356047733d4dbf63eb197a0ec2e3813d86f4");
-  const names = Object.keys(data.files);
+test("the page serves the farm-art kit as it is committed, with everything the Farm draws from it", async ({ request }) => {
+  const kit = path.resolve("../../assets/kits/farm-art");
+  const names = (await readdir(kit)).filter((name) => name !== "lineage.json");
   for (const crop of crops) {
-    for (const stage of ["early", "mature-straw", "harvested"]) {
-      expect(names).toContain(`${crop}-${stage}.glb`);
-      expect(names).toContain(`${crop}-${stage}.png`);
-    }
+    for (const stage of ["early", "mature-straw"]) expect(names).toContain(`${crop}-${stage}.glb`);
   }
-  for (const [name, metadata] of Object.entries(data.files) as Array<[string, { byteLength: number }]>) {
-    const response = await request.get(`/farm-art/${name}`);
+  for (const channel of ["color", "normal", "roughness"]) expect(names).toContain(`soil-tilled-shallow-${channel}.png`);
+  for (const effect of ["farm.harvest-pop.subtle", "ui.reward-pulse.subtle"]) {
+    for (const part of ["json", "wav", "atlas.png", "reduced-motion.png"]) expect(names).toContain(`${effect}.${part}`);
+  }
+  for (const name of names) {
+    const response = await request.get(`/farm-kits/farm-art/${name}`);
     expect(response.ok(), name).toBe(true);
-    const bytes = await response.body();
-    expect(bytes.length, name).toBe(metadata.byteLength);
-    if (name.endsWith(".glb")) {
-      expect(bytes.subarray(0, 4).toString("ascii"), name).toBe("glTF");
-    } else if (name.endsWith(".wav")) {
-      expect(bytes.subarray(0, 4).toString("ascii"), name).toBe("RIFF");
-    } else if (name.endsWith(".json")) {
-      expect(JSON.parse(bytes.toString("utf8")).schemaVersion, name).toBe(1);
-    } else {
-      expect(bytes.subarray(0, 8).toString("hex"), name).toBe("89504e470d0a1a0a");
-    }
+    expect((await response.body()).equals(await readFile(path.join(kit, name))), name).toBe(true);
   }
 });
 
-test("the pinned toy-farm kit has every picture and every Crop stage the Farm shows", async ({ request }) => {
+test("the toy-farm kit has every picture and every Crop stage the Farm shows", async ({ request }) => {
   const response = await request.get("/farm-kits/toy-farm/toy-farm.descriptor.json");
   expect(response.ok()).toBe(true);
   const { icons, pieces } = await response.json();

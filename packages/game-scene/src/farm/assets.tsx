@@ -99,12 +99,12 @@ function FieldPlotAsset({ state }: { state: FarmAssetState }) {
   );
 }
 
-// Pictures of tilled earth that asset-tooling made; the apps bring them along.
+// Pictures of tilled earth, from the `farm-art` kit.
 let soil: Promise<THREE.Texture[]> | null = null;
 const loadSoil = () =>
   (soil ??= Promise.all(
     (["color", "normal", "roughness"] as const).map(async (channel) => {
-      const texture = await farmPlatform().picture(`farm-art/soil-tilled-shallow-${channel}.png`);
+      const texture = await farmPlatform().picture(`farm-kits/farm-art/soil-tilled-shallow-${channel}.png`);
       if (channel === "color") texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;

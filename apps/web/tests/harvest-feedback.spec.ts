@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-// #229: authoritative harvest feedback from the pinned asset-tooling kit, driven
+// #229: authoritative harvest feedback from the `farm-art` kit, driven
 // through the real Pages WASM runtime and user-visible controls only.
 
 const settingsKey = "my-farm.settings.v1";

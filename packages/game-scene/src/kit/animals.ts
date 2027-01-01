@@ -3,7 +3,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { farmPlatform } from "../platform";
 import { farmMaterial, kitFile, kitJson } from "./pieces";
 
-// The Farm's animals: toys of asset-tooling's `toy-farm` kit, one file each with its clips.
+// The Farm's animals: toys of the `toy-farm` kit, one file each with its clips.
 
 export type AnimalName = "cow" | "calf" | "hen" | "chick" | "dog" | "cat";
 
